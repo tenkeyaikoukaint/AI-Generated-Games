@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ピタゴラ工作ラボ - 物理パズル＆装置メーカー</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Matter.js 2D物理エンジン -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <!-- Font Awesome アイコン -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- 親しみやすい日本語丸ゴシックフォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #f3efe6;
+      color: #4a3f35;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 工作ノート・方眼紙風のキャンバスコンテナ */
+    .blueprint-frame {
+      background-color: #fdfbf7;
+      box-shadow: 0 8px 24px rgba(74, 63, 53, 0.12), inset 0 0 0 2px #e5dccb;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* おもちゃ風の立体ボタン */
+    .toy-btn {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
+    }
+    .toy-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+    }
+    .toy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: translateY(2px);
+    }
+
+    /* パーツボタン */
+    .part-card {
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 #d8ccb8;
+    }
+    .part-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 0 #d8ccb8;
+    }
+    .part-card:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #d8ccb8;
+    }
+    .part-card:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* キャンバス */
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #simCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* クリアバナーのアニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.6) translateY(20px); opacity: 0; }
+      70% { transform: scale(1.06) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 上部ヘッダー＆コントロールバー ==================== -->
+  <header class="bg-[#fffaf0] border-b-2 border-[#e5dccb] px-3 py-2.5 shadow-sm z-20">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      
+      <!-- タイトル＆ステージ選択 -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-amber-400 text-white flex items-center justify-center shadow-sm border-b-2 border-amber-600">
+            <i class="fa-solid fa-gears text-lg"></i>
+          </div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#4a3f35]">
+            ピタゴラ工作ラボ
+          </h1>
+        </div>
+
+        <!-- ステージ選択ドロップダウン -->
+        <div class="relative">
+          <select id="stageSelect" class="bg-white border-2 border-[#d8ccb8] text-[#4a3f35] font-bold text-sm rounded-xl px-3 py-1.5 pr-8 focus:outline-none focus:border-amber-500 cursor-pointer shadow-sm">
+            <option value="0">🎬 デモ装置（すぐ再生！）</option>
+            <option value="1">🧩 ステージ1：坂とドミノ</option>
+            <option value="2">⚖️ ステージ2：シーソーと壁</option>
+            <option value="3">🛠️ フリー工作モード</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- メイン再生・リセット・サウンド操作 -->
+      <div class="flex items-center gap-2">
+        <button id="playBtn" class="toy-btn bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold px-4 sm:px-5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-2 border-b-2 border-emerald-700">
+          <i class="fa-solid fa-play"></i>
+          <span>再生</span>
+        </button>
+
+        <button id="resetBtn" class="toy-btn bg-amber-500 hover:bg-amber-400 text-white font-extrabold px-3.5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5 border-b-2 border-amber-700 hidden">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>停止・戻す</span>
+        </button>
+
+        <button id="clearStageBtn" title="配置を初期状態に戻す" class="toy-btn bg-[#efe8da] hover:bg-[#e5dccb] text-[#5c4f42] font-bold px-3 py-2 rounded-xl text-sm flex items-center gap-1.5 border-b-2 border-[#d4c7b0]">
+          <i class="fa-solid fa-broom"></i>
+          <span class="hidden sm:inline">やり直し</span>
+        </button>
+
+        <button id="muteBtn" title="効果音のオン/オフ" class="toy-btn bg-[#efe8da] hover:bg-[#e5dccb] text-[#5c4f42] font-bold w-10 h-10 rounded-xl flex items-center justify-center border-b-2 border-[#d4c7b0]">
+          <i id="muteIcon" class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツエリア ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-4 flex flex-col lg:flex-row gap-3 items-stretch">
+
+    <!-- 左側（スマホでは下部）：パーツパレット -->
+    <aside class="order-2 lg:order-1 lg:w-60 bg-[#fffaf0] border-2 border-[#e5dccb] rounded-2xl p-3 flex flex-col gap-3 shadow-sm shrink-0">
+      <div class="flex items-center justify-between border-b border-[#e5dccb] pb-1.5">
+        <h2 class="font-extrabold text-sm text-[#5c4f42] flex items-center gap-1.5">
+          <i class="fa-solid fa-shapes text-amber-500"></i>
+          パーツを追加
+        </h2>
+        <span class="text-[11px] font-bold text-[#8c7b6b]">クリックで配置</span>
+      </div>
+
+      <!-- パーツ一覧グリッド -->
+      <div id="partPalette" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-2 gap-2">
+        <!-- JSでボタンを生成 -->
+      </div>
+
+      <!-- ステージのヒント / 説明ボックス -->
+      <div class="mt-auto bg-[#f7f2e7] border border-[#e5dccb] rounded-xl p-2.5 text-xs text-[#5c4f42] leading-relaxed">
+        <div class="font-extrabold text-amber-700 mb-1 flex items-center gap-1">
+          <i class="fa-solid fa-lightbulb"></i>
+          <span id="stageHintTitle">ステージのヒント</span>
+        </div>
+        <p id="stageHintText">「再生」ボタンを押すと、完成済みのピタゴラ装置が動き出します！パーツを足して改造もできます。</p>
+      </div>
+    </aside>
+
+    <!-- 中央：物理キャンバス＆選択パーツ編集バー -->
+    <section class="order-1 lg:order-2 flex-1 flex flex-col gap-2.5 min-w-0">
+
+      <!-- 選択中パーツの編集ツールバー -->
+      <div class="bg-[#fffaf0] border-2 border-[#e5dccb] rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm min-h-[52px]">
+        <div id="selectionInfo" class="text-xs sm:text-sm font-bold text-[#7a6b5d] flex items-center gap-2">
+          <i class="fa-solid fa-hand-pointer text-amber-500"></i>
+          <span>パーツをクリックして選択・ドラッグで移動（ホイールで回転）</span>
+        </div>
+
+        <!-- 選択時のみ表示される操作ボタン群 -->
+        <div id="editControls" class="hidden flex items-center gap-1.5 flex-wrap">
+          <button id="rotLeftBtn" class="toy-btn bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1.5 rounded-lg text-xs border-b-2 border-sky-300 flex items-center gap-1">
+            <i class="fa-solid fa-rotate-left"></i> -15°
+          </button>
+          <span id="angleReadout" class="text-xs font-extrabold text-[#4a3f35] w-11 text-center bg-[#f3efe6] py-1 rounded-md">0°</span>
+          <button id="rotRightBtn" class="toy-btn bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1.5 rounded-lg text-xs border-b-2 border-sky-300 flex items-center gap-1">
+            +15° <i class="fa-solid fa-rotate-right"></i>
+          </button>
+          <div class="w-px h-5 bg-[#e5dccb] mx-1"></div>
+          <button id="deletePartBtn" class="toy-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2.5 py-1.5 rounded-lg text-xs border-b-2 border-rose-300 flex items-center gap-1">
+            <i class="fa-solid fa-trash-can"></i> 削除
+          </button>
+        </div>
+      </div>
+
+      <!-- 物理シミュレーション キャンバス枠 (16:9.33 比率を維持) -->
+      <div id="canvasContainer" class="blueprint-frame w-full aspect-[960/560]">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- 再生中インジケーター -->
+        <div id="runningBadge" class="hidden absolute top-3 left-3 bg-emerald-500/90 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow flex items-center gap-1.5 pointer-events-none">
+          <span class="w-2 h-2 bg-white rounded-full animate-ping"></span>
+          シミュレーション再生中
+        </div>
+
+        <!-- クリア時のオーバーレイメッセージ -->
+        <div id="clearOverlay" class="hidden absolute inset-0 flex items-center justify-center bg-black/15 backdrop-blur-[1px] z-10 pointer-events-none">
+          <div class="animate-pop bg-[#fffaf0] border-4 border-amber-400 rounded-3xl px-7 py-5 shadow-2xl text-center pointer-events-auto max-w-sm mx-4">
+            <div class="text-4xl mb-1">🎉🏆🎉</div>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-amber-600 mb-1">クリア！</h3>
+            <p class="text-sm font-bold text-[#5c4f42] mb-4">ピタゴラ装置が見事にゴールしました！</p>
+            <div class="flex items-center justify-center gap-2">
+              <button id="overlayReplayBtn" class="toy-btn bg-amber-500 hover:bg-amber-400 text-white font-bold px-4 py-2 rounded-xl text-sm border-b-2 border-amber-700">
+                <i class="fa-solid fa-rotate-left mr-1"></i> 戻して調整
+              </button>
+              <button id="overlayNextBtn" class="toy-btn bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-4 py-2 rounded-xl text-sm border-b-2 border-emerald-700">
+                次のステージ <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * ピタゴラ工作ラボ - メインスクリプト
+     * -------------------------------------------------------------------------
+     * ・Matter.js を使用した 2D 物理演算（固定タイムステップ 1000/60 ms）
+     * ・仮想ワールド座標 (960 x 560) を採用し、画面サイズに依存しない完全な再現性を確保
+     * ・Web Audio API による木琴風・ピタゴラチャイム風効果音
+     * =========================================================================
+     */
+
+    // --- 仮想ワールド定数 ---
+    const WORLD_W = 960;
+    const WORLD_H = 560;
+    const FIXED_DT = 1000 / 60; // 60Hz固定タイムステップ
+
+    // --- DOM要素の取得 ---
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvasContainer');
+    const stageSelect = document.getElementById('stageSelect');
+    const playBtn = document.getElementById('playBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearStageBtn = document.getElementById('clearStageBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const muteIcon = document.getElementById('muteIcon');
+    const partPalette = document.getElementById('partPalette');
+    const selectionInfo = document.getElementById('selectionInfo');
+    const editControls = document.getElementById('editControls');
+    const rotLeftBtn = document.getElementById('rotLeftBtn');
+    const rotRightBtn = document.getElementById('rotRightBtn');
+    const angleReadout = document.getElementById('angleReadout');
+    const deletePartBtn = document.getElementById('deletePartBtn');
+    const runningBadge = document.getElementById('runningBadge');
+    const clearOverlay = document.getElementById('clearOverlay');
+    const overlayReplayBtn = document.getElementById('overlayReplayBtn');
+    const overlayNextBtn = document.getElementById('overlayNextBtn');
+    const stageHintTitle = document.getElementById('stageHintTitle');
+    const stageHintText = document.getElementById('stageHintText');
+
+    // --- パーツ定義 ---
+    const PART_DEFS = {
+      ramp: {
+        name: '板（坂道）',
+        icon: 'fa-minus',
+        color: '#d99b52',
+        stroke: '#9e6728',
+        w: 150, h: 16,
+        canRotate: true
+      },
+      domino: {
+        name: 'ドミノ',
+        icon: 'fa-grip-lines-vertical',
+        color: '#f27d72',
+        stroke: '#b84a40',
+        w: 14, h: 56,
+        canRotate: true
+      },
+      seesaw: {
+        name: 'シーソー',
+        icon: 'fa-scale-balanced',
+        color: '#e6b85c',
+        stroke: '#a87d28',
+        w: 156, h: 14,
+        canRotate: true
+      },
+      trampoline: {
+        name: 'バネ板',
+        icon: 'fa-arrows-up-down',
+        color: '#34c789',
+        stroke: '#1d8a5b',
+        w: 100, h: 18,
+        canRotate: true
+      },
+      ball: {
+        name: '追加ボール',
+        icon: 'fa-circle',
+        color: '#5ba4e5',
+        stroke: '#2c6da8',
+        r: 15,
+        canRotate: false
+      },
+      spinner: {
+        name: '回転車',
+        icon: 'fa-fan',
+        color: '#a882dd',
+        stroke: '#6c499e',
+        w: 96, h: 12,
+        canRotate: true
+      },
+      // システム専用（パレットには出ない）
+      startBall: {
+        name: 'スタート球',
+        color: '#ef5b5b',
+        stroke: '#b02a2a',
+        r: 16,
+        canRotate: false
+      },
+      goal: {
+        name: 'ゴール',
+        color: '#f59e0b',
+        stroke: '#b45309',
+        w: 84, h: 54,
+        canRotate: false
+      },
+      wall: {
+        name: '固定ブロック',
+        color: '#8c7d70',
+        stroke: '#5c5046',
+        w: 24, h: 160,
+        canRotate: true
+      }
+    };
+
+    const DOMINO_COLORS = ['#f27d72', '#f7b267', '#6ec4a7', '#6da9e4', '#b388eb'];
+
+    // --- ステージ定義 ---
+    const STAGES = [
+      {
+        id: 0,
+        name: 'デモ装置（すぐ再生！）',
+        hintTitle: 'デモ装置の楽しみ方',
+        hint: 'まずは右上の「再生」ボタンを押してみよう！坂・シーソー・ドミノ・回転車・バネ板の連鎖でゴールします。止めてパーツを改造することもできます。',
+        items: [
+          // スタートボール
+          { id: 's1', type: 'startBall', x: 85, y: 65, angle: 0, locked: true },
+          // 坂1
+          { id: 'd1', type: 'ramp', x: 145, y: 125, angle: 22, w: 165, locked: false },
+          // シーソー（左側に落ちて右へ転がる）
+          { id: 'd2', type: 'seesaw', x: 295, y: 205, angle: 8, locked: false },
+          // 坂2（ドミノ台へ導く）
+          { id: 'd3', type: 'ramp', x: 405, y: 268, angle: 12, w: 110, locked: false },
+          // ドミノが並ぶ平らな台
+          { id: 'd4', type: 'ramp', x: 525, y: 298, angle: 0, w: 170, locked: false },
+          // ドミノ3本
+          { id: 'dm1', type: 'domino', x: 482, y: 262, angle: 0, color: '#f27d72', locked: false },
+          { id: 'dm2', type: 'domino', x: 512, y: 262, angle: 0, color: '#f7b267', locked: false },
+          { id: 'dm3', type: 'domino', x: 542, y: 262, angle: 0, color: '#6ec4a7', locked: false },
+          // 押し出される追加ボール
+          { id: 'b1', type: 'ball', x: 575, y: 274, angle: 0, locked: false },
+          // 回転車（風車）
+          { id: 'sp1', type: 'spinner', x: 645, y: 350, angle: 15, locked: false },
+          // 下の受け坂
+          { id: 'd5', type: 'ramp', x: 685, y: 445, angle: 18, w: 140, locked: false },
+          // バネ板（ゴールへジャンプ！）
+          { id: 'tr1', type: 'trampoline', x: 788, y: 492, angle: -16, locked: false },
+          // ゴール
+          { id: 'g1', type: 'goal', x: 875, y: 435, angle: 0, locked: true }
+        ]
+      },
+      {
+        id: 1,
+        name: 'ステージ1：坂とドミノ',
+        hintTitle: 'ステージ1のヒント',
+        hint: '左上のボールを右下のゴールまで運ぼう！左のパレットから「板（坂道）」や「ドミノ」を追加して、坂をつなげてみてください。',
+        items: [
+          { id: 's1', type: 'startBall', x: 100, y: 80, angle: 0, locked: true },
+          { id: 'f1', type: 'ramp', x: 170, y: 150, angle: 20, w: 160, locked: true },
+          { id: 'f2', type: 'ramp', x: 480, y: 310, angle: 0, w: 180, locked: true },
+          { id: 'dm1', type: 'domino', x: 455, y: 274, angle: 0, color: '#f27d72', locked: false },
+          { id: 'dm2', type: 'domino', x: 485, y: 274, angle: 0, color: '#6da9e4', locked: false },
+          { id: 'b1', type: 'ball', x: 530, y: 286, angle: 0, locked: false },
+          { id: 'g1', type: 'goal', x: 820, y: 470, angle: 0, locked: true }
+        ]
+      },
+      {
+        id: 2,
+        name: 'ステージ2：シーソーと壁',
+        hintTitle: 'ステージ2のヒント',
+        hint: '中央に高い壁が立ちはだかっています！「バネ板」を斜めに置いて壁を飛び越えるか、「板」と「シーソー」でうまくルートを作ってみましょう。',
+        items: [
+          { id: 's1', type: 'startBall', x: 110, y: 100, angle: 0, locked: true },
+          { id: 'f1', type: 'ramp', x: 190, y: 190, angle: 22, w: 180, locked: true },
+          { id: 'w1', type: 'wall', x: 500, y: 400, angle: 0, w: 26, h: 240, locked: true },
+          { id: 'g1', type: 'goal', x: 790, y: 450, angle: 0, locked: true }
+        ]
+      },
+      {
+        id: 3,
+        name: 'フリー工作モード',
+        hintTitle: 'フリー工作モード',
+        hint: '制限なしの自由なキャンバスです！スタート球とゴールも自由に動かせるので、自分だけの壮大なピタゴラ装置を作ってみよう。',
+        items: [
+          { id: 's1', type: 'startBall', x: 110, y: 90, angle: 0, locked: false },
+          { id: 'g1', type: 'goal', x: 840, y: 460, angle: 0, locked: false }
+        ]
+      }
+    ];
+
+    // --- アプリケーション状態 ---
+    let currentStageIdx = 0;
+    let items = [];             // 編集モードで保持する配置データ
+    let selectedId = null;      // 選択中のパーツID
+    let isRunning = false;      // シミュレーション再生中か
+    let isCleared = false;      // クリア済みか
+    let isMuted = false;        // サウンドミュート
+    let nextIdCounter = 100;
+
+    // ドラッグ操作用
+    let isDragging = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    // Matter.js 関連
+    let engine = null;
+    let world = null;
+    let bodyMap = new Map();       // item.id -> Matter.Body
+    let trampolineBounce = new Map(); // body.id -> アニメーション残フレーム
+    let trails = [];               // ボール軌跡: [{ points: [{x,y}], color }]
+    let lastTrails = [];           // 前回再生時の軌跡（調整の参考用）
+    let confetti = [];             // クリア時の紙吹雪パーティクル
+
+    // アニメーションループ用
+    let lastFrameTime = 0;
+    let accumulator = 0;
+
+    // =========================================================================
+    // Web Audio API サウンドシステム（木琴風＆ピタゴラ風チャイム）
+    // =========================================================================
+    let audioCtx = null;
+    let lastSoundTime = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    /** 木琴（マリンバ）風の軽い衝突音を鳴らす */
+    function playWoodHit(intensity = 1, pitchBoost = 0) {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      if (now - lastSoundTime < 0.045) return; // 連打による音割れ防止
+      lastSoundTime = now;
+
+      // ペンタトニックスケールからランダムに選ぶと心地よい
+      const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+      const baseFreq = scale[Math.floor(Math.random() * scale.length)] + pitchBoost;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, now + 0.09);
+
+      const vol = Math.min(0.22, Math.max(0.03, intensity * 0.045));
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
+    /** バネ板の「ボヨーン」音 */
+    function playBoing() {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.18);
+
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    /** ゴール時のピタゴラ風チャイム（ド・ミ・ソ・ラ・ド♪） */
+    function playGoalChime() {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const notes = [523.25, 659.25, 783.99, 880.0, 1046.5];
+      const timings = [0, 0.11, 0.22, 0.33, 0.46];
+      const now = audioCtx.currentTime;
+
+      notes.forEach((freq, idx) => {
+        const t = now + timings[idx];
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (idx === notes.length - 1 ? 0.55 : 0.22));
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.6);
+      });
+    }
+
+    // =========================================================================
+    // 初期化 & UI構築
+    // =========================================================================
+    function buildPalette() {
+      const paletteTypes = ['ramp', 'domino', 'seesaw', 'trampoline', 'ball', 'spinner'];
+      partPalette.innerHTML = '';
+
+      paletteTypes.forEach(type => {
+        const def = PART_DEFS[type];
+        const btn = document.createElement('button');
+        btn.className = 'part-card bg-white border-2 border-[#e5dccb] rounded-xl p-2 flex flex-col items-center justify-center gap-1 text-center';
+        btn.dataset.type = type;
+        btn.innerHTML = `
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-inner" style="background-color: ${def.color};">
+            <i class="fa-solid ${def.icon} text-sm"></i>
+          </div>
+          <span class="text-[11px] font-extrabold text-[#4a3f35] leading-tight">${def.name}</span>
+        `;
+        btn.addEventListener('click', () => addPartToCanvas(type));
+        partPalette.appendChild(btn);
+      });
+    }
+
+    function loadStage(idx) {
+      stopSimulation(false);
+      currentStageIdx = Number(idx);
+      const stage = STAGES[currentStageIdx];
+      // ディープコピーして現在の配置データにする
+      items = JSON.parse(JSON.stringify(stage.items));
+      selectedId = null;
+      lastTrails = [];
+      confetti = [];
+      isCleared = false;
+      clearOverlay.classList.add('hidden');
+      stageHintTitle.textContent = stage.hintTitle;
+      stageHintText.textContent = stage.hint;
+      stageSelect.value = String(currentStageIdx);
+      updateSelectionUI();
+    }
+
+    function addPartToCanvas(type) {
+      if (isRunning) return;
+      initAudio();
+      const id = 'p_' + (nextIdCounter++);
+      const def = PART_DEFS[type];
+      // 少しずつ位置をずらして重なりを防ぐ
+      const jitterX = (Math.random() - 0.5) * 80;
+      const jitterY = (Math.random() - 0.5) * 60;
+      const newItem = {
+        id,
+        type,
+        x: Math.round(WORLD_W / 2 + jitterX),
+        y: Math.round(WORLD_H / 2 + jitterY),
+        angle: type === 'ramp' ? 15 : 0,
+        locked: false
+      };
+      if (type === 'domino') {
+        newItem.color = DOMINO_COLORS[nextIdCounter % DOMINO_COLORS.length];
+      }
+      items.push(newItem);
+      selectedId = id;
+      updateSelectionUI();
+      playWoodHit(2, 120);
+    }
+
+    function updateSelectionUI() {
+      const paletteButtons = partPalette.querySelectorAll('button');
+      paletteButtons.forEach(b => b.disabled = isRunning);
+
+      if (isRunning) {
+        selectionInfo.innerHTML = '<i class="fa-solid fa-play text-emerald-500"></i><span>再生中です。「停止・戻す」を押すと編集に戻れます。</span>';
+        editControls.classList.add('hidden');
+        return;
+      }
+
+      const item = items.find(i => i.id === selectedId);
+      if (!item) {
+        selectionInfo.innerHTML = '<i class="fa-solid fa-hand-pointer text-amber-500"></i><span>パーツをクリックで選択・ドラッグで移動（ホイールで回転）</span>';
+        editControls.classList.add('hidden');
+        return;
+      }
+
+      const def = PART_DEFS[item.type];
+      if (item.locked) {
+        selectionInfo.innerHTML = `<i class="fa-solid fa-lock text-stone-400"></i><span><strong>${def.name}</strong>（このステージでは固定されています）</span>`;
+        editControls.classList.add('hidden');
+      } else {
+        selectionInfo.innerHTML = `<i class="fa-solid fa-arrows-up-down-left-right text-sky-500"></i><span>選択中: <strong>${def.name}</strong></span>`;
+        editControls.classList.remove('hidden');
+        rotLeftBtn.disabled = !def.canRotate;
+        rotRightBtn.disabled = !def.canRotate;
+        angleReadout.textContent = `${Math.round(item.angle)}°`;
+        // スタート球とゴールはフリーモードでも削除不可にする
+        deletePartBtn.disabled = (item.type === 'startBall' || item.type === 'goal');
+      }
+    }
+
+    // =========================================================================
+    // Matter.js 物理シミュレーション構築＆制御
+    // =========================================================================
+    function startSimulation() {
+      if (isRunning) return;
+      initAudio();
+
+      isRunning = true;
+      isCleared = false;
+      selectedId = null;
+      trails = [];
+      confetti = [];
+      trampolineBounce.clear();
+      bodyMap.clear();
+      clearOverlay.classList.add('hidden');
+      playBtn.classList.add('hidden');
+      resetBtn.classList.remove('hidden');
+      runningBadge.classList.remove('hidden');
+      updateSelectionUI();
+
+      // Matter.js エンジン生成
+      engine = Matter.Engine.create({
+        gravity: { x: 0, y: 1.05 }
+      });
+      world = engine.world;
+
+      // 画面外の落下防止用の見えない床（少し下に配置）
+      const floor = Matter.Bodies.rectangle(WORLD_W / 2, WORLD_H + 80, WORLD_W * 2, 40, {
+        isStatic: true,
+        label: 'floor'
+      });
+      Matter.World.add(world, floor);
+
+      // 配置データから物理ボディを生成
+      items.forEach(item => {
+        const rad = (item.angle || 0) * Math.PI / 180;
+        const def = PART_DEFS[item.type];
+
+        if (item.type === 'ramp' || item.type === 'wall') {
+          const w = item.w || def.w;
+          const h = item.h || def.h;
+          const body = Matter.Bodies.rectangle(item.x, item.y, w, h, {
+            isStatic: true,
+            angle: rad,
+            friction: 0.04,
+            restitution: 0.2,
+            chamfer: { radius: 4 },
+            label: item.type
+          });
+          body.plugin = { item };
+          Matter.World.add(world, body);
+          bodyMap.set(item.id, body);
+        }
+        else if (item.type === 'trampoline') {
+          const w = item.w || def.w;
+          const h = item.h || def.h;
+          const body = Matter.Bodies.rectangle(item.x, item.y, w, h, {
+            isStatic: true,
+            angle: rad,
+            friction: 0.02,
+            restitution: 0.9,
+            chamfer: { radius: 6 },
+            label: 'trampoline'
+          });
+          body.plugin = { item };
+          Matter.World.add(world, body);
+          bodyMap.set(item.id, body);
+        }
+        else if (item.type === 'domino') {
+          const w = def.w, h = def.h;
+          const body = Matter.Bodies.rectangle(item.x, item.y, w, h, {
+            angle: rad,
+            friction: 0.45,
+            frictionStatic: 0.6,
+            restitution: 0.15,
+            density: 0.0022,
+            chamfer: { radius: 2 },
+            label: 'domino'
+          });
+          body.plugin = { item };
+          Matter.World.add(world, body);
+          bodyMap.set(item.id, body);
+        }
+        else if (item.type === 'seesaw') {
+          const w = def.w, h = def.h;
+          const plank = Matter.Bodies.rectangle(item.x, item.y, w, h, {
+            angle: rad,
+            friction: 0.05,
+            restitution: 0.15,
+            density: 0.0015,
+            chamfer: { radius: 4 },
+            label: 'seesaw'
+          });
+          plank.plugin = { item };
+          const pivot = Matter.Constraint.create({
+            pointA: { x: item.x, y: item.y },
+            bodyB: plank,
+            pointB: { x: 0, y: 0 },
+            stiffness: 1,
+            length: 0
+          });
+          Matter.World.add(world, [plank, pivot]);
+          bodyMap.set(item.id, plank);
+        }
+        else if (item.type === 'spinner') {
+          const w = def.w, h = def.h;
+          const blade1 = Matter.Bodies.rectangle(item.x, item.y, w, h, { chamfer: { radius: 4 } });
+          const blade2 = Matter.Bodies.rectangle(item.x, item.y, h, w, { chamfer: { radius: 4 } });
+          const cross = Matter.Body.create({
+            parts: [blade1, blade2],
+            friction: 0.05,
+            frictionAir: 0.015,
+            restitution: 0.25,
+            density: 0.0012,
+            label: 'spinner'
+          });
+          Matter.Body.setAngle(cross, rad);
+          cross.plugin = { item };
+          const pivot = Matter.Constraint.create({
+            pointA: { x: item.x, y: item.y },
+            bodyB: cross,
+            pointB: { x: 0, y: 0 },
+            stiffness: 1,
+            length: 0
+          });
+          Matter.World.add(world, [cross, pivot]);
+          bodyMap.set(item.id, cross);
+        }
+        else if (item.type === 'startBall' || item.type === 'ball') {
+          const r = def.r;
+          const ball = Matter.Bodies.circle(item.x, item.y, r, {
+            friction: 0.015,
+            frictionAir: 0.0015,
+            restitution: 0.45,
+            density: 0.0035,
+            label: 'ball'
+          });
+          ball.plugin = { item };
+          Matter.World.add(world, ball);
+          bodyMap.set(item.id, ball);
+          trails.push({ id: item.id, color: def.color, points: [{ x: item.x, y: item.y }] });
+        }
+        else if (item.type === 'goal') {
+          const w = def.w, h = def.h;
+          // カゴの底と左右の壁（ボールを受け止める）
+          const bottom = Matter.Bodies.rectangle(item.x, item.y + h / 2 - 4, w, 10, { isStatic: true, label: 'goalWall' });
+          const left = Matter.Bodies.rectangle(item.x - w / 2 + 4, item.y + 4, 8, h - 8, { isStatic: true, label: 'goalWall' });
+          const right = Matter.Bodies.rectangle(item.x + w / 2 - 4, item.y + 4, 8, h - 8, { isStatic: true, label: 'goalWall' });
+          // ゴール判定センサー
+          const sensor = Matter.Bodies.rectangle(item.x, item.y + 4, w - 18, h - 18, {
+            isStatic: true,
+            isSensor: true,
+            label: 'goalSensor'
+          });
+          sensor.plugin = { item };
+          Matter.World.add(world, [bottom, left, right, sensor]);
+          bodyMap.set(item.id, sensor);
+        }
+      });
+
+      // 衝突イベント登録
+      Matter.Events.on(engine, 'collisionStart', handleCollision);
+    }
+
+    function handleCollision(event) {
+      event.pairs.forEach(pair => {
+        const { bodyA, bodyB } = pair;
+        const labels = [bodyA.label, bodyB.label];
+
+        // 1. ゴール判定
+        if (labels.includes('ball') && labels.includes('goalSensor')) {
+          triggerGoalClear();
+          return;
+        }
+
+        // 2. バネ板（トランポリン）のジャンプブースト
+        if (labels.includes('ball') && labels.includes('trampoline')) {
+          const ball = bodyA.label === 'ball' ? bodyA : bodyB;
+          const tramp = bodyA.label === 'trampoline' ? bodyA : bodyB;
+          // バネ板の上向き法線ベクトルを計算
+          const normalX = Math.sin(tramp.angle);
+          const normalY = -Math.cos(tramp.angle);
+          const boostSpeed = 12.2;
+          Matter.Body.setVelocity(ball, {
+            x: ball.velocity.x * 0.45 + normalX * boostSpeed,
+            y: normalY * boostSpeed
+          });
+          trampolineBounce.set(tramp.id, 14); // バネ伸縮アニメーション用
+          playBoing();
+          return;
+        }
+
+        // 3. 通常の衝突音（相対速度に応じて木琴風サウンド）
+        if (bodyA.label !== 'floor' && bodyB.label !== 'floor') {
+          const dvx = bodyA.velocity.x - bodyB.velocity.x;
+          const dvy = bodyA.velocity.y - bodyB.velocity.y;
+          const speed = Math.hypot(dvx, dvy);
+          if (speed > 1.4) {
+            playWoodHit(speed);
+          }
+        }
+      });
+    }
+
+    function triggerGoalClear() {
+      if (isCleared) return;
+      isCleared = true;
+      playGoalChime();
+      spawnConfetti();
+      // 少し間を置いてバナー表示（ボールがカゴに収まる瞬間を見せる）
+      setTimeout(() => {
+        if (isRunning && isCleared) {
+          clearOverlay.classList.remove('hidden');
+          // 最後のステージなら「次のステージ」ボタンを隠す
+          overlayNextBtn.classList.toggle('hidden', currentStageIdx >= STAGES.length - 1);
+        }
+      }, 350);
+    }
+
+    function stopSimulation(saveTrail = true) {
+      if (saveTrail && trails.length > 0) {
+        lastTrails = JSON.parse(JSON.stringify(trails));
+      }
+      isRunning = false;
+      isCleared = false;
+      if (engine) {
+        Matter.Events.off(engine, 'collisionStart', handleCollision);
+        Matter.World.clear(world, false);
+        Matter.Engine.clear(engine);
+        engine = null;
+        world = null;
+      }
+      bodyMap.clear();
+      trampolineBounce.clear();
+      playBtn.classList.remove('hidden');
+      resetBtn.classList.add('hidden');
+      runningBadge.classList.add('hidden');
+      clearOverlay.classList.add('hidden');
+      updateSelectionUI();
+    }
+
+    // =========================================================================
+    // 紙吹雪パーティクル
+    // =========================================================================
+    function spawnConfetti() {
+      const colors = ['#f27d72', '#f7b267', '#6ec4a7', '#6da9e4', '#b388eb', '#ffd166'];
+      for (let i = 0; i < 85; i++) {
+        confetti.push({
+          x: WORLD_W * 0.5 + (Math.random() - 0.5) * 400,
+          y: -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2 + Math.random() * 3.5,
+          size: 6 + Math.random() * 6,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2
+        });
+      }
+    }
+
+    function updateConfetti() {
+      confetti.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+      });
+      confetti = confetti.filter(p => p.y < WORLD_H + 40);
+    }
+
+    // =========================================================================
+    // Canvas 描画処理（方眼紙背景・木製おもちゃ風パーツ・軌跡）
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvasContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = '#fdfbf7';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // 細かい方眼線 (20px)
+      ctx.strokeStyle = 'rgba(180, 165, 145, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD_W; x += 20) {
+        ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H);
+      }
+      for (let y = 0; y <= WORLD_H; y += 20) {
+        ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y);
+      }
+      ctx.stroke();
+
+      // 太い方眼線 (100px)
+      ctx.strokeStyle = 'rgba(180, 165, 145, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD_W; x += 100) {
+        ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H);
+      }
+      for (let y = 0; y <= WORLD_H; y += 100) {
+        ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawPart(item, x, y, angleRad, isSelected, bounceFrames = 0) {
+      const def = PART_DEFS[item.type];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angleRad);
+
+      // 選択中のハイライト枠
+      if (isSelected && !isRunning) {
+        ctx.save();
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        const pad = 8;
+        if (item.type === 'startBall' || item.type === 'ball') {
+          ctx.beginPath();
+          ctx.arc(0, 0, def.r + pad, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (item.type === 'spinner') {
+          ctx.beginPath();
+          ctx.arc(0, 0, def.w / 2 + pad, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          const w = item.w || def.w;
+          const h = item.h || def.h;
+          drawRoundRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 10);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // パーツごとの描画
+      if (item.type === 'ramp' || item.type === 'wall') {
+        const w = item.w || def.w;
+        const h = item.h || def.h;
+        drawRoundRect(-w / 2, -h / 2, w, h, 5);
+        ctx.fillStyle = item.locked ? '#9e8f80' : def.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = item.locked ? '#6b5e52' : def.stroke;
+        ctx.stroke();
+
+        // 木目ハイライト
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        drawRoundRect(-w / 2 + 4, -h / 2 + 2, w - 8, Math.max(3, h * 0.25), 2);
+        ctx.fill();
+
+        // 固定パーツのネジ装飾
+        if (item.locked) {
+          ctx.fillStyle = '#e5dccb';
+          const offset = Math.min(w, h) > 20 ? 0 : (w / 2 - 12);
+          if (w > h) {
+            ctx.beginPath(); ctx.arc(-w / 2 + 12, 0, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(w / 2 - 12, 0, 3, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(0, -h / 2 + 14, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, h / 2 - 14, 3.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      else if (item.type === 'domino') {
+        const w = def.w, h = def.h;
+        drawRoundRect(-w / 2, -h / 2, w, h, 3);
+        ctx.fillStyle = item.color || def.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.stroke();
+        // 中央の飾り線
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-w / 2 + 2, 0); ctx.lineTo(w / 2 - 2, 0);
+        ctx.stroke();
+      }
+      else if (item.type === 'seesaw') {
+        const w = def.w, h = def.h;
+        drawRoundRect(-w / 2, -h / 2, w, h, 6);
+        ctx.fillStyle = def.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = def.stroke;
+        ctx.stroke();
+        // 中央の金属ピン
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#f3efe6';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#6b5e52';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#6b5e52';
+        ctx.fill();
+      }
+      else if (item.type === 'trampoline') {
+        const w = item.w || def.w;
+        const h = item.h || def.h;
+        const bounceOffset = bounceFrames > 0 ? Math.sin(bounceFrames * 0.7) * 5 : 0;
+
+        // 下のバネ（ジグザグ線）
+        ctx.strokeStyle = '#6b7280';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.28, h / 2);
+        ctx.lineTo(-w * 0.22, h / 2 + 7);
+        ctx.lineTo(-w * 0.34, h / 2 + 12);
+        ctx.moveTo(w * 0.28, h / 2);
+        ctx.lineTo(w * 0.22, h / 2 + 7);
+        ctx.lineTo(w * 0.34, h / 2 + 12);
+        ctx.stroke();
+
+        // 上のバネマット
+        drawRoundRect(-w / 2, -h / 2 - bounceOffset, w, h, 7);
+        ctx.fillStyle = def.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = def.stroke;
+        ctx.stroke();
+
+        // 上向き矢印マーク
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath();
+        ctx.moveTo(0, -h / 2 + 3 - bounceOffset);
+        ctx.lineTo(7, -h / 2 + 11 - bounceOffset);
+        ctx.lineTo(-7, -h / 2 + 11 - bounceOffset);
+        ctx.closePath();
+        ctx.fill();
+      }
+      else if (item.type === 'spinner') {
+        const w = def.w, h = def.h;
+        ctx.fillStyle = def.color;
+        ctx.strokeStyle = def.stroke;
+        ctx.lineWidth = 2;
+        // 十字の羽根
+        drawRoundRect(-w / 2, -h / 2, w, h, 5);
+        ctx.fill(); ctx.stroke();
+        drawRoundRect(-h / 2, -w / 2, h, w, 5);
+        ctx.fill(); ctx.stroke();
+        // 中央のピン
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#fffaf0';
+        ctx.fill();
+        ctx.strokeStyle = '#5c4f42';
+        ctx.stroke();
+      }
+      else if (item.type === 'startBall' || item.type === 'ball') {
+        const r = def.r;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = def.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = def.stroke;
+        ctx.stroke();
+        // ビー玉っぽいツヤ
+        ctx.beginPath();
+        ctx.arc(-r * 0.3, -r * 0.3, r * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fill();
+        // スタート球には星マーク
+        if (item.type === 'startBall') {
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 1);
+        }
+      }
+      else if (item.type === 'goal') {
+        const w = def.w, h = def.h;
+        // ゴールエリアの柔らかい光
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        drawRoundRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 6);
+        ctx.fill();
+
+        // 旗のポールと旗
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 4, h / 2);
+        ctx.lineTo(w / 2 - 4, -h / 2 - 28);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 3, -h / 2 - 28);
+        ctx.lineTo(w / 2 + 24, -h / 2 - 19);
+        ctx.lineTo(w / 2 - 3, -h / 2 - 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // U字型の木製カゴ
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        // 左壁
+        drawRoundRect(-w / 2, -h / 2 + 6, 9, h - 6, 3); ctx.fill(); ctx.stroke();
+        // 右壁
+        drawRoundRect(w / 2 - 9, -h / 2 + 6, 9, h - 6, 3); ctx.fill(); ctx.stroke();
+        // 底
+        drawRoundRect(-w / 2, h / 2 - 9, w, 10, 4); ctx.fill(); ctx.stroke();
+
+        // GOAL文字
+        ctx.fillStyle = '#b45309';
+        ctx.font = '800 12px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GOAL', 0, 4);
+      }
+
+      ctx.restore();
+    }
+
+    function drawTrails(trailList, alpha) {
+      trailList.forEach(tr => {
+        if (tr.points.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = tr.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(tr.points[0].x, tr.points[0].y);
+        for (let i = 1; i < tr.points.length; i++) {
+          ctx.lineTo(tr.points[i].x, tr.points[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function render() {
+      const scaleX = canvas.width / WORLD_W;
+      const scaleY = canvas.height / WORLD_H;
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+
+      // 1. 方眼紙背景
+      drawBackground();
+
+      // 2. ボールの軌跡（編集中は前回の軌跡を薄く表示）
+      if (!isRunning && lastTrails.length > 0) {
+        drawTrails(lastTrails, 0.28);
+      } else if (isRunning && trails.length > 0) {
+        drawTrails(trails, 0.48);
+      }
+
+      // 3. パーツ描画
+      items.forEach(item => {
+        if (isRunning && bodyMap.has(item.id)) {
+          const body = bodyMap.get(item.id);
+          let bounce = 0;
+          if (trampolineBounce.has(body.id)) {
+            bounce = trampolineBounce.get(body.id);
+            if (bounce > 0) trampolineBounce.set(body.id, bounce - 1);
+          }
+          // ゴールは固定位置に描画
+          const bx = item.type === 'goal' ? item.x : body.position.x;
+          const by = item.type === 'goal' ? item.y : body.position.y;
+          const bang = item.type === 'goal' ? 0 : body.angle;
+          drawPart(item, bx, by, bang, false, bounce);
+        } else {
+          drawPart(item, item.x, item.y, (item.angle || 0) * Math.PI / 180, item.id === selectedId);
+        }
+      });
+
+      // 4. 紙吹雪描画
+      confetti.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // メインループ（固定タイムステップ 60Hz）
+    // =========================================================================
+    function mainLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const delta = Math.min(timestamp - lastFrameTime, 50); // タブ切替時の大ジャンプ防止
+      lastFrameTime = timestamp;
+
+      if (isRunning && engine) {
+        accumulator += delta;
+        while (accumulator >= FIXED_DT) {
+          Matter.Engine.update(engine, FIXED_DT);
+          accumulator -= FIXED_DT;
+
+          // 軌跡ポイントの記録
+          trails.forEach(tr => {
+            const body = bodyMap.get(tr.id);
+            if (!body) return;
+            const last = tr.points[tr.points.length - 1];
+            if (Math.hypot(body.position.x - last.x, body.position.y - last.y) > 8) {
+              tr.points.push({ x: body.position.x, y: body.position.y });
+              if (tr.points.length > 260) tr.points.shift();
+            }
+          });
+        }
+        if (confetti.length > 0) updateConfetti();
+      } else {
+        accumulator = 0;
+      }
+
+      render();
+      requestAnimationFrame(mainLoop);
+    }
+
+    // =========================================================================
+    // マウス・タッチによるパーツ選択・移動・回転操作
+    // =========================================================================
+    function getWorldPos(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * WORLD_W,
+        y: ((clientY - rect.top) / rect.height) * WORLD_H
+      };
+    }
+
+    function hitTestItem(wx, wy) {
+      // 上に描画されているパーツ（配列の後ろ）から優先判定
+      for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        const def = PART_DEFS[item.type];
+        const dx = wx - item.x;
+        const dy = wy - item.y;
+
+        if (item.type === 'startBall' || item.type === 'ball') {
+          if (Math.hypot(dx, dy) <= def.r + 12) return item;
+        } else if (item.type === 'spinner') {
+          if (Math.hypot(dx, dy) <= def.w / 2 + 8) return item;
+        } else {
+          // 回転を考慮したローカル座標に変換して矩形ヒット判定
+          const rad = -(item.angle || 0) * Math.PI / 180;
+          const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+          const w = (item.w || def.w) + 18;
+          const h = (item.h || def.h) + 18;
+          if (Math.abs(lx) <= w / 2 && Math.abs(ly) <= h / 2) {
+            return item;
+          }
+        }
+      }
+      return null;
+    }
+
+    function onPointerDown(clientX, clientY) {
+      if (isRunning) return;
+      initAudio();
+      const pos = getWorldPos(clientX, clientY);
+      const hit = hitTestItem(pos.x, pos.y);
+      if (hit) {
+        selectedId = hit.id;
+        if (!hit.locked) {
+          isDragging = true;
+          dragOffset.x = pos.x - hit.x;
+          dragOffset.y = pos.y - hit.y;
+        }
+      } else {
+        selectedId = null;
+      }
+      updateSelectionUI();
+    }
+
+    function onPointerMove(clientX, clientY) {
+      if (!isDragging || isRunning || !selectedId) return;
+      const item = items.find(i => i.id === selectedId);
+      if (!item || item.locked) return;
+      const pos = getWorldPos(clientX, clientY);
+      // キャンバス内に収める
+      item.x = Math.max(24, Math.min(WORLD_W - 24, pos.x - dragOffset.x));
+      item.y = Math.max(24, Math.min(WORLD_H - 24, pos.y - dragOffset.y));
+    }
+
+    function onPointerUp() {
+      isDragging = false;
+    }
+
+    // マウスイベント
+    canvas.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onPointerUp);
+
+    // タッチイベント
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        e.preventDefault();
+        onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && isDragging) {
+        e.preventDefault();
+        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    // マウスホイールで選択中パーツを回転
+    canvas.addEventListener('wheel', e => {
+      if (isRunning || !selectedId) return;
+      const item = items.find(i => i.id === selectedId);
+      if (!item || item.locked || !PART_DEFS[item.type].canRotate) return;
+      e.preventDefault();
+      const step = e.deltaY > 0 ? 5 : -5;
+      item.angle = ((item.angle || 0) + step + 360) % 360;
+      if (item.angle > 180) item.angle -= 360;
+      updateSelectionUI();
+    }, { passive: false });
+
+    // =========================================================================
+    // ボタンイベント紐付け
+    // =========================================================================
+    playBtn.addEventListener('click', startSimulation);
+    resetBtn.addEventListener('click', () => stopSimulation(true));
+    overlayReplayBtn.addEventListener('click', () => stopSimulation(true));
+    overlayNextBtn.addEventListener('click', () => {
+      if (currentStageIdx < STAGES.length - 1) {
+        loadStage(currentStageIdx + 1);
+      }
+    });
+
+    stageSelect.addEventListener('change', e => loadStage(e.target.value));
+    clearStageBtn.addEventListener('click', () => loadStage(currentStageIdx));
+
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteIcon.className = isMuted ? 'fa-solid fa-volume-xmark text-rose-500' : 'fa-solid fa-volume-high';
+    });
+
+    function rotateSelected(deltaDeg) {
+      if (isRunning || !selectedId) return;
+      const item = items.find(i => i.id === selectedId);
+      if (!item || item.locked || !PART_DEFS[item.type].canRotate) return;
+      item.angle = ((item.angle || 0) + deltaDeg + 360) % 360;
+      if (item.angle > 180) item.angle -= 360;
+      updateSelectionUI();
+      playWoodHit(1.5, 200);
+    }
+
+    rotLeftBtn.addEventListener('click', () => rotateSelected(-15));
+    rotRightBtn.addEventListener('click', () => rotateSelected(15));
+
+    deletePartBtn.addEventListener('click', () => {
+      if (isRunning || !selectedId) return;
+      const idx = items.findIndex(i => i.id === selectedId);
+      if (idx !== -1 && !items[idx].locked && items[idx].type !== 'startBall' && items[idx].type !== 'goal') {
+        items.splice(idx, 1);
+        selectedId = null;
+        updateSelectionUI();
+      }
+    });
+
+    // キーボードショートカット（Deleteで削除、Spaceで再生/停止）
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'SELECT') {
+        e.preventDefault();
+        if (isRunning) stopSimulation(true);
+        else startSimulation();
+      } else if ((e.code === 'Delete' || e.code === 'Backspace') && !isRunning && selectedId) {
+        deletePartBtn.click();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // 起動処理
+    window.onload = function() {
+      buildPalette();
+      resizeCanvas();
+      loadStage(0);
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
