@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>茶碗シャッフル 〜種から花へ〜</title>
+  <style>
+    /* ==========================================================================
+       ベース＆和風モダン・デザイントークン
+       ========================================================================== */
+    :root {
+      --bg-washi: #f6f1e7;
+      --bg-tatami: #e8e0cc;
+      --wood-light: #d6b68c;
+      --wood-mid: #b98e5c;
+      --wood-dark: #7d5632;
+      --wood-border: #5c3d22;
+      --ink-dark: #2c241d;
+      --ink-muted: #695b4c;
+      --accent-vermilion: #c94a38;
+      --accent-vermilion-hover: #b03a29;
+      --accent-matcha: #587a52;
+      --accent-matcha-hover: #466341;
+      --accent-indigo: #334e68;
+      --accent-gold: #c99738;
+      --card-bg: rgba(255, 252, 245, 0.88);
+      --shadow-soft: 0 10px 30px rgba(44, 36, 29, 0.12);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-pill: 9999px;
+      --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "MS PMincho", Georgia, serif;
+      --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      /* 和紙と畳を思わせる穏やかな背景パターン */
+      background-color: var(--bg-washi);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(201, 151, 56, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(88, 122, 82, 0.09) 0%, transparent 50%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(125, 86, 50, 0.025) 0px,
+          rgba(125, 86, 50, 0.025) 1px,
+          transparent 1px,
+          transparent 6px
+        );
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* ==========================================================================
+       メインコンテナ＆ヘッダー
+       ========================================================================== */
+    .game-container {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card-bg);
+      border: 2px solid rgba(125, 86, 50, 0.22);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      padding: 20px 24px 26px;
+      position: relative;
+      backdrop-filter: blur(8px);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(125, 86, 50, 0.25);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .emblem {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent-vermilion);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.15rem;
+      box-shadow: 0 3px 8px rgba(201, 74, 56, 0.3);
+      flex-shrink: 0;
+    }
+
+    .title-text h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.25rem, 3.5vw, 1.6rem);
+      letter-spacing: 0.08em;
+      color: var(--ink-dark);
+      line-height: 1.2;
+    }
+
+    .title-text p {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff8eb;
+      border: 1.5px solid rgba(201, 151, 56, 0.45);
+      color: #825d18;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(201, 151, 56, 0.1);
+    }
+
+    .streak-badge span.count {
+      font-size: 1.08rem;
+      color: var(--accent-vermilion);
+    }
+
+    .sound-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(125, 86, 50, 0.25);
+      background: #fff;
+      color: var(--ink-dark);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sound-btn:hover {
+      background: #fdf6e9;
+      border-color: var(--wood-mid);
+      transform: translateY(-1px);
+    }
+
+    .sound-btn:active {
+      transform: translateY(1px);
+    }
+
+    .sound-btn.muted {
+      color: #a69c92;
+      background: #f2ede4;
+    }
+
+    /* ==========================================================================
+       難易度セレクター
+       ========================================================================== */
+    .level-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0 12px;
+      flex-wrap: wrap;
+    }
+
+    .level-btn {
+      flex: 1 1 110px;
+      max-width: 190px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid rgba(125, 86, 50, 0.22);
+      background: #fffdf9;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .level-btn .lv-name {
+      font-family: var(--font-serif);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .level-btn .lv-desc {
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    .level-btn:hover:not(:disabled) {
+      border-color: var(--wood-mid);
+      transform: translateY(-1px);
+      background: #fff9ef;
+    }
+
+    .level-btn.active {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(51, 78, 104, 0.28);
+    }
+
+    .level-btn.active[data-level="easy"] {
+      background: var(--accent-matcha);
+      border-color: var(--accent-matcha);
+      box-shadow: 0 4px 12px rgba(88, 122, 82, 0.28);
+    }
+
+    .level-btn.active[data-level="medium"] {
+      background: var(--accent-indigo);
+      border-color: var(--accent-indigo);
+    }
+
+    .level-btn.active[data-level="hard"] {
+      background: var(--accent-vermilion);
+      border-color: var(--accent-vermilion);
+      box-shadow: 0 4px 12px rgba(201, 74, 56, 0.3);
+    }
+
+    .level-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       メッセージバナー
+       ========================================================================== */
+    .status-banner {
+      text-align: center;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      padding: 6px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(232, 224, 204, 0.45);
+      border: 1px solid rgba(125, 86, 50, 0.12);
+    }
+
+    .status-text {
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 2.8vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-dark);
+      transition: color 0.25s ease;
+    }
+
+    .status-text.success {
+      color: var(--accent-vermilion);
+    }
+
+    .status-text.fail {
+      color: var(--accent-indigo);
+    }
+
+    /* ==========================================================================
+       ゲームステージ（木製テーブル）
+       ========================================================================== */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      height: clamp(250px, 44vw, 330px);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      /* 木目調のテーブル表現 */
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(255, 245, 225, 0.32) 0%, transparent 65%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(92, 61, 34, 0.04) 0px,
+          rgba(92, 61, 34, 0.04) 2px,
+          transparent 2px,
+          transparent 18px
+        ),
+        linear-gradient(180deg, #e5cca8 0%, #cfa97a 52%, #b78a55 100%);
+      border: 3px solid var(--wood-dark);
+      box-shadow:
+        inset 0 12px 24px rgba(255, 248, 235, 0.35),
+        inset 0 -14px 26px rgba(72, 45, 20, 0.28),
+        0 8px 20px rgba(44, 36, 29, 0.14);
+    }
+
+    /* テーブル奥の縁・和のランナー装飾 */
+    .stage-runner {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 56%;
+      height: 36%;
+      transform: translateY(-50%);
+      background: linear-gradient(
+        180deg,
+        rgba(51, 78, 104, 0.08) 0%,
+        rgba(51, 78, 104, 0.14) 50%,
+        rgba(51, 78, 104, 0.08) 100%
+      );
+      border-top: 1.5px solid rgba(201, 151, 56, 0.35);
+      border-bottom: 1.5px solid rgba(201, 151, 56, 0.35);
+      pointer-events: none;
+    }
+
+    /* 花びらパーティクル用キャンバス */
+    #particleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* ==========================================================================
+       茶碗＆中身（種・花）のレイヤー
+       ========================================================================== */
+    .bowl-unit {
+      position: absolute;
+      /* JSから left / top / transform / zIndex を制御 */
+      width: clamp(92px, 23vw, 154px);
+      height: clamp(92px, 23vw, 154px);
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      will-change: left, top, transform;
+    }
+
+    .bowl-unit.selectable {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* 地面の影 */
+    .bowl-shadow {
+      position: absolute;
+      bottom: 12%;
+      width: 82%;
+      height: 20%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(44, 28, 12, 0.44) 0%, rgba(44, 28, 12, 0) 72%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      z-index: 1;
+    }
+
+    /* 茶碗本体のラッパー（持ち上げ・ホバー用） */
+    .bowl-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 6px 8px rgba(44, 28, 12, 0.22));
+    }
+
+    /* 選択可能時のホバー浮き上がり */
+    .bowl-unit.selectable:hover .bowl-body {
+      transform: translateY(-12px) scale(1.03);
+    }
+
+    .bowl-unit.selectable:hover .bowl-shadow {
+      transform: scale(0.88);
+      opacity: 0.68;
+    }
+
+    /* 茶碗が持ち上がった状態 */
+    .bowl-unit.lifted .bowl-body {
+      transform: translateY(-64%) rotate(-4deg);
+    }
+
+    .bowl-unit.lifted .bowl-shadow {
+      transform: scale(0.65);
+      opacity: 0.32;
+    }
+
+    /* 選択時の軽いバウンス */
+    .bowl-unit.lifted-high .bowl-body {
+      transform: translateY(-76%) rotate(-6deg);
+    }
+
+    .bowl-svg {
+      width: 96%;
+      height: auto;
+      display: block;
+    }
+
+    /* ==========================================================================
+       種〜芽〜つぼみ〜花のコンテナ＆段階的アニメーション
+       ========================================================================== */
+    .plant-spot {
+      position: absolute;
+      bottom: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 86%;
+      height: 105%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .plant-spot.visible {
+      opacity: 1;
+    }
+
+    .plant-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* 植物パーツの初期状態 */
+    .p-seed {
+      transform-origin: 60px 108px;
+      opacity: 1;
+      transition: transform 0.3s ease, opacity 0.35s ease;
+    }
+
+    .p-stem {
+      stroke-dasharray: 90;
+      stroke-dashoffset: 90;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .p-leaves {
+      transform-origin: 60px 88px;
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    }
+
+    .p-bud {
+      transform-origin: 60px 56px;
+      transform: scale(0);
+      opacity: 0;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+    }
+
+    .p-flower {
+      transform-origin: 60px 48px;
+      transform: scale(0) rotate(-25deg);
+      opacity: 0;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+    }
+
+    .p-glow {
+      transform-origin: 60px 48px;
+      transform: scale(0.2);
+      opacity: 0;
+      transition: transform 0.7s ease-out, opacity 0.7s ease-out;
+    }
+
+    /* 段階1: 種が弾む */
+    .plant-spot.stage-seed .p-seed {
+      animation: seedHop 0.38s ease;
+    }
+
+    /* 段階2: 芽が伸びる */
+    .plant-spot.stage-sprout .p-seed {
+      transform: scale(0.85);
+      opacity: 0.5;
+    }
+    .plant-spot.stage-sprout .p-stem {
+      stroke-dashoffset: 0;
+    }
+    .plant-spot.stage-sprout .p-leaves {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* 段階3: つぼみが膨らむ */
+    .plant-spot.stage-bud .p-seed {
+      opacity: 0.25;
+      transform: scale(0.7);
+    }
+    .plant-spot.stage-bud .p-stem {
+      stroke-dashoffset: 0;
+    }
+    .plant-spot.stage-bud .p-leaves {
+      transform: scale(1);
+      opacity: 1;
+    }
+    .plant-spot.stage-bud .p-bud {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* 段階4: 開花！ */
+    .plant-spot.stage-bloom .p-seed {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    .plant-spot.stage-bloom .p-stem {
+      stroke-dashoffset: 0;
+    }
+    .plant-spot.stage-bloom .p-leaves {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+    .plant-spot.stage-bloom .p-bud {
+      transform: scale(0.2);
+      opacity: 0;
+    }
+    .plant-spot.stage-bloom .p-flower {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+      animation: flowerSway 3.2s ease-in-out 0.6s infinite;
+    }
+    .plant-spot.stage-bloom .p-glow {
+      transform: scale(1.45);
+      opacity: 0.85;
+      animation: glowFade 1.4s ease-out forwards;
+    }
+
+    @keyframes seedHop {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-10px) scale(1.12, 0.92); }
+      75% { transform: translateY(2px) scale(0.95, 1.06); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes flowerSway {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.03) rotate(3deg); }
+    }
+
+    @keyframes glowFade {
+      0% { transform: scale(0.3); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    /* はずれ表示の小さな印 */
+    .empty-mark {
+      position: absolute;
+      bottom: 24%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.8);
+      font-family: var(--font-serif);
+      font-size: 0.85rem;
+      color: rgba(72, 45, 20, 0.55);
+      background: rgba(255, 250, 240, 0.65);
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .empty-mark.visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ==========================================================================
+       アクションボタンエリア
+       ========================================================================== */
+    .action-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+      min-height: 52px;
+    }
+
+    .btn {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 12px 28px;
+      border-radius: var(--radius-pill);
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      min-width: 150px;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #d65542 0%, var(--accent-vermilion) 100%);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(201, 74, 56, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #df5f4b 0%, var(--accent-vermilion-hover) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 18px rgba(201, 74, 56, 0.4);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #658b5e 0%, var(--accent-matcha) 100%);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(88, 122, 82, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(180deg, #709768 0%, var(--accent-matcha-hover) 100%);
+      transform: translateY(-2px);
+    }
+
+    .btn-hidden {
+      display: none !important;
+    }
+
+    /* 進行インジケーター（シャッフル中の控えめな表示） */
+    .shuffle-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-vermilion);
+      animation: pulse 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.3; transform: scale(0.7); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* ==========================================================================
+       フッター補足（開花図鑑ヒント）
+       ========================================================================== */
+    .footer-info {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .flower-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(125, 86, 50, 0.07);
+    }
+
+    @media (max-width: 520px) {
+      .game-container {
+        padding: 16px 14px 20px;
+      }
+      .header {
+        justify-content: space-between;
+      }
+      .level-btn {
+        padding: 7px 6px;
+      }
+      .level-btn .lv-desc {
+        font-size: 0.66rem;
+      }
+      .btn {
+        padding: 11px 22px;
+        font-size: 0.98rem;
+        min-width: 136px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="game-container" aria-label="茶碗シャッフルゲーム">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div class="title-group">
+        <div class="emblem" aria-hidden="true">花</div>
+        <div class="title-text">
+          <h1>茶碗シャッフル</h1>
+          <p>種を見守り、花を咲かせる動体視力あそび</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="streak-badge" aria-live="polite">
+          連勝 <span class="count" id="streakCount">0</span>
+        </div>
+        <button type="button" id="soundToggle" class="sound-btn" aria-label="効果音のオン・オフ切り替え" title="効果音のオン・オフ">
+          <!-- 音声オンアイコン -->
+          <svg id="iconSoundOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <!-- 音声オフアイコン -->
+          <svg id="iconSoundOff" class="btn-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 難易度選択バー -->
+    <nav class="level-bar" aria-label="難易度選択">
+      <button type="button" class="level-btn active" data-level="easy">
+        <span class="lv-name">初級</span>
+        <span class="lv-desc">ゆっくり5回・桜</span>
+      </button>
+      <button type="button" class="level-btn" data-level="medium">
+        <span class="lv-name">中級</span>
+        <span class="lv-desc">テンポ9回・椿</span>
+      </button>
+      <button type="button" class="level-btn" data-level="hard">
+        <span class="lv-name">上級</span>
+        <span class="lv-desc">高速14回・牡丹</span>
+      </button>
+    </nav>
+
+    <!-- 状況メッセージ -->
+    <div class="status-banner" role="status" aria-live="polite">
+      <p id="statusText" class="status-text">難易度を選んで「はじめる」を押してください</p>
+    </div>
+
+    <!-- ゲームステージ -->
+    <section class="stage-wrapper" id="stage">
+      <div class="stage-runner" aria-hidden="true"></div>
+      <!-- 3つの茶碗はJSで初期化・配置 -->
+      <canvas id="particleCanvas" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- 操作ボタン -->
+    <div class="action-bar">
+      <button type="button" id="startBtn" class="btn btn-primary">はじめる</button>
+      <button type="button" id="retryBtn" class="btn btn-primary btn-hidden">もう一度</button>
+      <button type="button" id="nextLevelBtn" class="btn btn-secondary btn-hidden">次のレベルへ</button>
+      <div id="shuffleIndicator" class="shuffle-indicator btn-hidden">
+        <span class="dot-pulse"></span>
+        <span>目で追ってください…</span>
+      </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="footer-info">
+      <span class="flower-pill">初級：可憐な桜</span>
+      <span class="flower-pill">中級：鮮やかな椿</span>
+      <span class="flower-pill">上級：大輪の牡丹</span>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * 茶碗シャッフル 〜種から花へ〜
+     * 単一ファイル・外部アセット不要の和風ブラウザゲーム
+     */
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. 難易度設定と定数
+         ====================================================================== */
+      const LEVELS = {
+        easy: {
+          id: 'easy',
+          label: '初級',
+          flowerName: '桜',
+          shuffles: 5,
+          duration: 500,        // 1回あたりの移動時間 (ms)
+          pauseBetween: 90,     // 移動間のわずかな間 (ms)
+          allowCycle: false,    // 3つ同時巡回置換なし
+          next: 'medium',
+          petalColors: ['#ffd1dc', '#ffb3c6', '#ffe6ee', '#f79bb4']
+        },
+        medium: {
+          id: 'medium',
+          label: '中級',
+          flowerName: '椿',
+          shuffles: 9,
+          duration: 280,
+          pauseBetween: 40,
+          allowCycle: false,
+          next: 'hard',
+          petalColors: ['#d9383a', '#f25757', '#ff8585', '#f7c948']
+        },
+        hard: {
+          id: 'hard',
+          label: '上級',
+          flowerName: '牡丹',
+          shuffles: 14,
+          duration: 162,        // 150〜170msの高速置換
+          pauseBetween: 18,
+          allowCycle: true,     // 3つ同時回転（巡回置換）あり
+          next: null,
+          petalColors: ['#e0467a', '#f57aa8', '#ffb8d2', '#f5c644', '#b82558']
+        }
+      };
+
+      // 3つの基本スロット位置（ステージ幅に対するパーセンテージ）
+      const SLOT_X = [19, 50, 81];
+      const BASE_Y = 56; // ステージ高さに対するパーセンテージ
+
+      /* ======================================================================
+         2. ゲーム状態管理
+         ====================================================================== */
+      const state = {
+        levelKey: 'easy',
+        phase: 'idle',        // 'idle' | 'reveal' | 'shuffling' | 'selecting' | 'result'
+        streak: 0,
+        muted: false,
+        seedBowlId: 1,        // 種が入っている茶碗のID (0, 1, 2)
+        // slots[slotIndex] = bowlId (左から0,1,2番目にどの茶碗があるか)
+        slots: [0, 1, 2],
+        bowls: []             // DOM要素と現在座標の参照
+      };
+
+      /* ======================================================================
+         3. DOM参照
+         ====================================================================== */
+      const stageEl = document.getElementById('stage');
+      const statusTextEl = document.getElementById('statusText');
+      const streakCountEl = document.getElementById('streakCount');
+      const startBtn = document.getElementById('startBtn');
+      const retryBtn = document.getElementById('retryBtn');
+      const nextLevelBtn = document.getElementById('nextLevelBtn');
+      const shuffleIndicator = document.getElementById('shuffleIndicator');
+      const soundToggleBtn = document.getElementById('soundToggle');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+      const levelBtns = Array.from(document.querySelectorAll('.level-btn'));
+      const particleCanvas = document.getElementById('particleCanvas');
+      const ctx = particleCanvas.getContext('2d');
+
+      /* ======================================================================
+         4. Web Audio API（和風サウンドエンジン）
+         ====================================================================== */
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (state.muted) return null;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      // 茶碗を持ち上げる・伏せる「コトン／カタン」音
+      function playWoodClick(isLift = true) {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'triangle';
+        if (isLift) {
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+        } else {
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      // シャッフル時の「シュッ／カタン」という滑走音
+      function playShuffleSound(durationMs) {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const dur = Math.max(0.09, Math.min(0.24, durationMs / 1000 * 0.75));
+
+        // フィルタを通した短いノイズで陶器の擦れ音を表現
+        const bufferSize = Math.floor(ac.sampleRate * dur);
+        const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+        }
+
+        const noise = ac.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(750 + Math.random() * 250, now);
+        filter.Q.setValueAtTime(2.5, now);
+
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + dur * 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        noise.start(now);
+      }
+
+      // 開花時の和風チャイム（ヨナ抜きペンタトニックの優しいアルペジオ）
+      function playBloomChime(levelKey) {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        const now = ac.currentTime;
+
+        // 難易度に応じて少し華やかにする
+        const chords = {
+          easy: [587.33, 659.25, 880.00, 1174.66],                   // D5, E5, A5, D6
+          medium: [587.33, 783.99, 880.00, 1046.50, 1318.51],        // D5, G5, A5, C6, E6
+          hard: [587.33, 659.25, 880.00, 987.77, 1174.66, 1567.98]   // D5, E5, A5, B5, D6, G6
+        };
+        const notes = chords[levelKey] || chords.easy;
+
+        notes.forEach((freq, idx) => {
+          const start = now + idx * 0.095;
+          const osc = ac.createOscillator();
+          const oscOver = ac.createOscillator();
+          const gain = ac.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+
+          // 琴・風鈴風の倍音をわずかに混ぜる
+          oscOver.type = 'triangle';
+          oscOver.frequency.setValueAtTime(freq * 2, start);
+
+          const overGain = ac.createGain();
+          overGain.gain.setValueAtTime(0.03, start);
+          overGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.13, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.15);
+
+          osc.connect(gain);
+          oscOver.connect(overGain);
+          overGain.connect(gain);
+          gain.connect(ac.destination);
+
+          osc.start(start);
+          oscOver.start(start);
+          osc.stop(start + 1.2);
+          oscOver.stop(start + 1.2);
+        });
+      }
+
+      // 不正解時の控えめな木魚風の音
+      function playMissSound() {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        const now = ac.currentTime;
+        [240, 185].forEach((freq, i) => {
+          const t = now + i * 0.14;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.78, t + 0.14);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.13, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
+      }
+
+      /* ======================================================================
+         5. SVGアセット生成（伏せた和風茶碗 ＆ 3種類の花）
+         ====================================================================== */
+      function createBowlSVG(index) {
+        // 3つの茶碗は統一感を保ちつつ、釉薬のグラデーションIDを分ける
+        const gId = `bowlGrad_${index}`;
+        const rimId = `rimGrad_${index}`;
+        return `
+          <svg class="bowl-svg" viewBox="0 0 160 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="${gId}" x1="15%" y1="10%" x2="85%" y2="95%">
+                <stop offset="0%" stop-color="#4e6e85" />
+                <stop offset="42%" stop-color="#355066" />
+                <stop offset="100%" stop-color="#213547" />
+              </linearGradient>
+              <linearGradient id="${rimId}" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#cbb28c" />
+                <stop offset="50%" stop-color="#e3cca8" />
+                <stop offset="100%" stop-color="#b5986e" />
+              </linearGradient>
+            </defs>
+
+            <!-- 上部の高台（伏せているので上にある） -->
+            <ellipse cx="80" cy="21" rx="25" ry="7.5" fill="url(#${rimId})" stroke="#8c714c" stroke-width="1.5" />
+            <ellipse cx="80" cy="20" rx="18" ry="4.5" fill="#bfa37b" />
+
+            <!-- 茶碗本体（ふっくらとした和碗のシルエット） -->
+            <path d="M 55 22
+                     C 30 34, 14 66, 14 96
+                     C 14 106, 44 112, 80 112
+                     C 116 112, 146 106, 146 96
+                     C 146 66, 130 34, 105 22 Z"
+                  fill="url(#${gId})" stroke="#1b2c3b" stroke-width="2" />
+
+            <!-- 繊細な十草（とくさ）＆金彩の和柄ライン -->
+            <path d="M 27 72 Q 80 86 133 72" fill="none" stroke="rgba(232, 206, 152, 0.52)" stroke-width="2.2" />
+            <path d="M 22 83 Q 80 97 138 83" fill="none" stroke="rgba(255, 255, 255, 0.18)" stroke-width="1.4" stroke-dasharray="6 5" />
+
+            <!-- 小さな青海波・桜風のワンポイント文様 -->
+            <circle cx="80" cy="64" r="5" fill="none" stroke="rgba(232, 206, 152, 0.55)" stroke-width="1.6" />
+            <circle cx="80" cy="64" r="1.8" fill="rgba(232, 206, 152, 0.7)" />
+            <circle cx="52" cy="59" r="3.2" fill="none" stroke="rgba(232, 206, 152, 0.38)" stroke-width="1.4" />
+            <circle cx="108" cy="59" r="3.2" fill="none" stroke="rgba(232, 206, 152, 0.38)" stroke-width="1.4" />
+
+            <!-- 陶器のツヤ（ハイライト） -->
+            <path d="M 45 36 C 32 50, 26 70, 27 89" fill="none" stroke="rgba(255, 255, 255, 0.24)" stroke-width="5" stroke-linecap="round" />
+
+            <!-- 茶碗の口縁（底のライン） -->
+            <path d="M 15 97 Q 80 113 145 97" fill="none" stroke="url(#${rimId})" stroke-width="3.2" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+
+      // 難易度に応じた花のSVGパーツを生成
+      function getFlowerInnerMarkup(levelKey) {
+        if (levelKey === 'easy') {
+          // 初級：可憐な桜（5弁の切れ込み入りピンク花びら）
+          let petals = '';
+          for (let i = 0; i < 5; i++) {
+            const angle = i * 72;
+            petals += `
+              <g transform="rotate(${angle} 60 48)">
+                <path d="M 60 48 C 48 38, 45 20, 56 14 L 60 20 L 64 14 C 75 20, 72 38, 60 48 Z"
+                      fill="#ffb7c9" stroke="#f08ea8" stroke-width="1.2" />
+                <path d="M 60 46 C 55 38, 54 27, 60 22 C 66 27, 65 38, 60 46 Z"
+                      fill="#ffd9e3" opacity="0.7" />
+              </g>
+            `;
+          }
+          return `
+            <g class="p-flower">
+              ${petals}
+              <circle cx="60" cy="48" r="6" fill="#f7c948" />
+              <circle cx="60" cy="48" r="2.8" fill="#e67e22" />
+            </g>
+          `;
+        }
+
+        if (levelKey === 'medium') {
+          // 中級：鮮やかな椿（重なり合う深紅の花びら＋黄金の雄しべ）
+          let outerPetals = '';
+          for (let i = 0; i < 6; i++) {
+            outerPetals += `
+              <ellipse cx="60" cy="27" rx="14" ry="18"
+                fill="#c92a2a" stroke="#991b1b" stroke-width="1.2"
+                transform="rotate(${i * 60} 60 48)" />
+            `;
+          }
+          let innerPetals = '';
+          for (let i = 0; i < 6; i++) {
+            innerPetals += `
+              <ellipse cx="60" cy="33" rx="10" ry="13"
+                fill="#e64949" stroke="#c92a2a" stroke-width="1"
+                transform="rotate(${i * 60 + 30} 60 48)" />
+            `;
+          }
+          return `
+            <g class="p-flower">
+              ${outerPetals}
+              ${innerPetals}
+              <circle cx="60" cy="48" r="9" fill="#ffd43b" />
+              <circle cx="56" cy="45" r="2" fill="#f08c00" />
+              <circle cx="64" cy="45" r="2" fill="#f08c00" />
+              <circle cx="60" cy="52" r="2" fill="#f08c00" />
+              <circle cx="60" cy="47" r="2.2" fill="#fff3bf" />
+            </g>
+          `;
+        }
+
+        // 上級：豪華な大輪の牡丹（三層の花びら＋金色の輝き）
+        let layer1 = '';
+        for (let i = 0; i < 10; i++) {
+          layer1 += `
+            <path d="M 60 48 C 44 36, 40 14, 60 6 C 80 14, 76 36, 60 48 Z"
+              fill="#c2255c" stroke="#9c1444" stroke-width="1"
+              transform="rotate(${i * 36} 60 48)" />
+          `;
+        }
+        let layer2 = '';
+        for (let i = 0; i < 8; i++) {
+          layer2 += `
+            <path d="M 60 48 C 48 38, 46 20, 60 14 C 74 20, 72 38, 60 48 Z"
+              fill="#e64980" stroke="#c2255c" stroke-width="1"
+              transform="rotate(${i * 45 + 18} 60 48)" />
+          `;
+        }
+        let layer3 = '';
+        for (let i = 0; i < 6; i++) {
+          layer3 += `
+            <path d="M 60 48 C 52 40, 52 28, 60 24 C 68 28, 68 40, 60 48 Z"
+              fill="#ff8fb8"
+              transform="rotate(${i * 60} 60 48)" />
+          `;
+        }
+        return `
+          <g class="p-flower">
+            ${layer1}
+            ${layer2}
+            ${layer3}
+            <circle cx="60" cy="48" r="9.5" fill="#fcc419" stroke="#e67700" stroke-width="1.2" />
+            <circle cx="60" cy="48" r="4.5" fill="#fff3bf" />
+          </g>
+        `;
+      }
+
+      // 種 → 芽 → つぼみ → 花 を内包するSVGを作成
+      function createPlantSVG(levelKey) {
+        const budColor = levelKey === 'easy' ? '#ffa8c0' : levelKey === 'medium' ? '#d9383a' : '#d6336c';
+        return `
+          <svg class="plant-svg" viewBox="0 0 120 125" aria-hidden="true">
+            <!-- 開花時の光の輪 -->
+            <circle class="p-glow" cx="60" cy="48" r="34" fill="none" stroke="#f7c948" stroke-width="4" stroke-dasharray="8 6" />
+
+            <!-- 伸びる茎 -->
+            <path class="p-stem" d="M 60 108 Q 57 82 60 52" fill="none" stroke="#4f7d47" stroke-width="4.5" stroke-linecap="round" />
+
+            <!-- 双葉 -->
+            <g class="p-leaves">
+              <path d="M 59 88 C 42 84, 34 72, 42 66 C 50 64, 58 76, 59 88 Z" fill="#639657" stroke="#466e3d" stroke-width="1.2" />
+              <path d="M 61 85 C 78 81, 86 69, 78 63 C 70 61, 62 73, 61 85 Z" fill="#74ab67" stroke="#466e3d" stroke-width="1.2" />
+            </g>
+
+            <!-- つぼみ -->
+            <g class="p-bud">
+              <path d="M 60 60 C 50 56, 50 40, 60 32 C 70 40, 70 56, 60 60 Z" fill="${budColor}" stroke="#7d2c3b" stroke-width="1.2" />
+              <path d="M 53 56 Q 60 64 67 56" fill="#4f7d47" />
+            </g>
+
+            <!-- 咲く花（難易度別） -->
+            ${getFlowerInnerMarkup(levelKey)}
+
+            <!-- 種（ぷっくりとした和の種） -->
+            <g class="p-seed">
+              <ellipse cx="60" cy="113" rx="14" ry="4.5" fill="rgba(72, 45, 20, 0.25)" />
+              <path d="M 60 95 C 50 100, 49 112, 60 113 C 71 112, 70 100, 60 95 Z"
+                    fill="#7d4f28" stroke="#4f2f14" stroke-width="1.6" />
+              <path d="M 57 100 C 55 104, 56 108, 58 109" fill="none" stroke="rgba(255, 232, 200, 0.55)" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </svg>
+        `;
+      }
+
+      /* ======================================================================
+         6. ステージ初期化＆茶碗DOM構築
+         ====================================================================== */
+      function initBowls() {
+        // 既存の茶碗要素を削除（Canvasとランナーは残す）
+        stageEl.querySelectorAll('.bowl-unit').forEach(el => el.remove());
+        state.bowls = [];
+        state.slots = [0, 1, 2];
+
+        for (let i = 0; i < 3; i++) {
+          const unit = document.createElement('div');
+          unit.className = 'bowl-unit';
+          unit.dataset.bowlId = String(i);
+          unit.setAttribute('role', 'button');
+          unit.setAttribute('tabindex', '0');
+          unit.setAttribute('aria-label', `${i + 1}番目の茶碗`);
+
+          unit.innerHTML = `
+            <div class="bowl-shadow"></div>
+            <div class="plant-spot">${createPlantSVG(state.levelKey)}</div>
+            <div class="empty-mark">からっぽ</div>
+            <div class="bowl-body">${createBowlSVG(i)}</div>
+          `;
+
+          // クリック＆キーボード選択イベント
+          unit.addEventListener('click', () => handleBowlSelect(i));
+          unit.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleBowlSelect(i);
+            }
+          });
+
+          stageEl.appendChild(unit);
+          state.bowls.push({
+            id: i,
+            el: unit,
+            plantSpot: unit.querySelector('.plant-spot'),
+            emptyMark: unit.querySelector('.empty-mark'),
+            x: SLOT_X[i],
+            y: BASE_Y,
+            scale: 1,
+            zIndex: 10
+          });
+        }
+
+        renderAllBowlTransforms();
+      }
+
+      function renderBowlTransform(bowl) {
+        bowl.el.style.left = `${bowl.x}%`;
+        bowl.el.style.top = `${bowl.y}%`;
+        bowl.el.style.transform = `translate(-50%, -50%) scale(${bowl.scale.toFixed(3)})`;
+        bowl.el.style.zIndex = String(bowl.zIndex);
+      }
+
+      function renderAllBowlTransforms() {
+        state.bowls.forEach(renderBowlTransform);
+      }
+
+      function resetBowlsVisuals() {
+        state.bowls.forEach((bowl, idx) => {
+          bowl.el.classList.remove('lifted', 'lifted-high', 'selectable');
+          bowl.plantSpot.className = 'plant-spot';
+          bowl.plantSpot.innerHTML = createPlantSVG(state.levelKey);
+          bowl.emptyMark.classList.remove('visible');
+          const slotIndex = state.slots.indexOf(bowl.id);
+          bowl.x = SLOT_X[slotIndex];
+          bowl.y = BASE_Y;
+          bowl.scale = 1;
+          bowl.zIndex = 10 + idx;
+        });
+        renderAllBowlTransforms();
+      }
+
+      /* ======================================================================
+         7. アニメーション・ユーティリティ
+         ====================================================================== */
+      const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+      function easeInOutSine(t) {
+        return -(Math.cos(Math.PI * t) - 1) / 2;
+      }
+
+      /**
+       * 2つのスロット間を滑らかな弧を描いて入れ替える
+       */
+      function animateSwap(slotA, slotB, duration) {
+        return new Promise((resolve) => {
+          const bowlA = state.bowls[state.slots[slotA]];
+          const bowlB = state.bowls[state.slots[slotB]];
+
+          const startXA = SLOT_X[slotA];
+          const endXA = SLOT_X[slotB];
+          const startXB = SLOT_X[slotB];
+          const endXB = SLOT_X[slotA];
+
+          // 距離が遠い（端と端）ほど弧を少し大きくして立体感を強調
+          const distFactor = Math.abs(slotA - slotB) === 2 ? 1.25 : 0.9;
+          const arcY = 16 * distFactor;
+          const scaleDelta = 0.12 * distFactor;
+
+          // どちらが手前を通るかをランダムに決定
+          const aInFront = Math.random() < 0.5;
+          bowlA.zIndex = aInFront ? 22 : 6;
+          bowlB.zIndex = aInFront ? 6 : 22;
+
+          playShuffleSound(duration);
+          const startTime = performance.now();
+
+          function frame(now) {
+            const rawT = Math.min(1, (now - startTime) / duration);
+            const t = easeInOutSine(rawT);
+            const arc = Math.sin(Math.PI * rawT);
+
+            bowlA.x = startXA + (endXA - startXA) * t;
+            bowlA.y = BASE_Y + (aInFront ? arcY : -arcY) * arc;
+            bowlA.scale = 1 + (aInFront ? scaleDelta : -scaleDelta) * arc;
+
+            bowlB.x = startXB + (endXB - startXB) * t;
+            bowlB.y = BASE_Y + (aInFront ? -arcY : arcY) * arc;
+            bowlB.scale = 1 + (aInFront ? -scaleDelta : scaleDelta) * arc;
+
+            renderBowlTransform(bowlA);
+            renderBowlTransform(bowlB);
+
+            if (rawT < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              // 最終位置を正確にスナップ
+              bowlA.x = endXA;
+              bowlA.y = BASE_Y;
+              bowlA.scale = 1;
+              bowlA.zIndex = 10;
+
+              bowlB.x = endXB;
+              bowlB.y = BASE_Y;
+              bowlB.scale = 1;
+              bowlB.zIndex = 10;
+
+              renderBowlTransform(bowlA);
+              renderBowlTransform(bowlB);
+
+              // スロット配列を更新
+              const temp = state.slots[slotA];
+              state.slots[slotA] = state.slots[slotB];
+              state.slots[slotB] = temp;
+              resolve();
+            }
+          }
+
+          requestAnimationFrame(frame);
+        });
+      }
+
+      /**
+       * 上級専用：3つ同時回転（巡回置換）
+       * direction: 1 (0→1→2→0) または -1 (2→1→0→2)
+       */
+      function animateCycle(direction, duration) {
+        return new Promise((resolve) => {
+          const b0 = state.bowls[state.slots[0]];
+          const b1 = state.bowls[state.slots[1]];
+          const b2 = state.bowls[state.slots[2]];
+
+          // 移動先の定義
+          const moves = direction === 1
+            ? [
+                { bowl: b0, from: SLOT_X[0], to: SLOT_X[1], front: true,  arc: 13 },
+                { bowl: b1, from: SLOT_X[1], to: SLOT_X[2], front: true,  arc: 13 },
+                { bowl: b2, from: SLOT_X[2], to: SLOT_X[0], front: false, arc: 20 }
+              ]
+            : [
+                { bowl: b2, from: SLOT_X[2], to: SLOT_X[1], front: true,  arc: 13 },
+                { bowl: b1, from: SLOT_X[1], to: SLOT_X[0], front: true,  arc: 13 },
+                { bowl: b0, from: SLOT_X[0], to: SLOT_X[2], front: false, arc: 20 }
+              ];
+
+          moves.forEach(m => {
+            m.bowl.zIndex = m.front ? 22 : 5;
+          });
+
+          playShuffleSound(duration * 1.15);
+          const startTime = performance.now();
+          const cycleDur = duration * 1.25; // 3つ同時なのでわずかに見やすく調整
+
+          function frame(now) {
+            const rawT = Math.min(1, (now - startTime) / cycleDur);
+            const t = easeInOutSine(rawT);
+            const arc = Math.sin(Math.PI * rawT);
+
+            moves.forEach(m => {
+              m.bowl.x = m.from + (m.to - m.from) * t;
+              m.bowl.y = BASE_Y + (m.front ? m.arc : -m.arc) * arc;
+              m.bowl.scale = 1 + (m.front ? 0.1 : -0.13) * arc;
+              renderBowlTransform(m.bowl);
+            });
+
+            if (rawT < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              moves.forEach(m => {
+                m.bowl.x = m.to;
+                m.bowl.y = BASE_Y;
+                m.bowl.scale = 1;
+                m.bowl.zIndex = 10;
+                renderBowlTransform(m.bowl);
+              });
+
+              if (direction === 1) {
+                state.slots = [b2.id, b0.id, b1.id];
+              } else {
+                state.slots = [b1.id, b2.id, b0.id];
+              }
+              resolve();
+            }
+          }
+
+          requestAnimationFrame(frame);
+        });
+      }
+
+      /* ======================================================================
+         8. 花びらパーティクル（Canvas）
+         ====================================================================== */
+      let particles = [];
+      let particleAnimId = null;
+
+      function resizeParticleCanvas() {
+        const rect = stageEl.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        particleCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        particleCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnBloomParticles(originXPercent, originYPercent, colors, count = 34) {
+        resizeParticleCanvas();
+        const rect = stageEl.getBoundingClientRect();
+        const ox = (originXPercent / 100) * rect.width;
+        const oy = (originYPercent / 100) * rect.height - 20;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.4 + Math.random() * 4.2;
+          particles.push({
+            x: ox,
+            y: oy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.4,
+            size: 5 + Math.random() * 6,
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.16,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1,
+            life: 0,
+            maxLife: 65 + Math.random() * 45
+          });
+        }
+
+        if (!particleAnimId) {
+          animateParticles();
+        }
+      }
+
+      function animateParticles() {
+        const rect = stageEl.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life++;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.065; // ゆるやかな重力
+          p.vx *= 0.985;
+          p.rotation += p.rotSpeed;
+          p.alpha = Math.max(0, 1 - p.life / p.maxLife);
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+
+          // 和風の花びらシェイプ
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size);
+          ctx.bezierCurveTo(p.size * 0.85, -p.size * 0.4, p.size * 0.65, p.size * 0.8, 0, p.size);
+          ctx.bezierCurveTo(-p.size * 0.65, p.size * 0.8, -p.size * 0.85, -p.size * 0.4, 0, -p.size);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+          }
+        }
+
+        if (particles.length > 0) {
+          particleAnimId = requestAnimationFrame(animateParticles);
+        } else {
+          particleAnimId = null;
+        }
+      }
+
+      /* ======================================================================
+         9. ゲーム進行ロジック
+         ====================================================================== */
+      function setStatus(text, type = '') {
+        statusTextEl.textContent = text;
+        statusTextEl.className = 'status-text' + (type ? ` ${type}` : '');
+      }
+
+      function setLevelButtonsDisabled(disabled) {
+        levelBtns.forEach(btn => {
+          btn.disabled = disabled;
+        });
+      }
+
+      function updateActionButtons(mode) {
+        startBtn.classList.add('btn-hidden');
+        retryBtn.classList.add('btn-hidden');
+        nextLevelBtn.classList.add('btn-hidden');
+        shuffleIndicator.classList.add('btn-hidden');
+
+        if (mode === 'idle') {
+          startBtn.classList.remove('btn-hidden');
+        } else if (mode === 'running') {
+          shuffleIndicator.classList.remove('btn-hidden');
+        } else if (mode === 'win') {
+          retryBtn.classList.remove('btn-hidden');
+          if (LEVELS[state.levelKey].next) {
+            nextLevelBtn.classList.remove('btn-hidden');
+          }
+        } else if (mode === 'lose') {
+          retryBtn.classList.remove('btn-hidden');
+        }
+      }
+
+      async function startGame() {
+        if (state.phase === 'reveal' || state.phase === 'shuffling') return;
+        ensureAudioContext();
+
+        const level = LEVELS[state.levelKey];
+        state.phase = 'reveal';
+        setLevelButtonsDisabled(true);
+        updateActionButtons('running');
+
+        // 状態をリセット
+        resetBowlsVisuals();
+
+        // 種を入れる茶碗をランダムに決定
+        const seedSlot = Math.floor(Math.random() * 3);
+        state.seedBowlId = state.slots[seedSlot];
+        const seedBowl = state.bowls[state.seedBowlId];
+
+        // 1. 種の確認フェーズ
+        setStatus('ここに種を入れます。よく覚えてください…');
+        seedBowl.plantSpot.classList.add('visible', 'stage-seed');
+        playWoodClick(true);
+        seedBowl.el.classList.add('lifted');
+
+        await wait(950);
+
+        // 茶碗を伏せる
+        playWoodClick(false);
+        seedBowl.el.classList.remove('lifted');
+        await wait(380);
+        seedBowl.plantSpot.classList.remove('visible', 'stage-seed');
+
+        // 2. 高速置換（シャッフル）フェーズ
+        state.phase = 'shuffling';
+        setStatus(`${level.label}：シャッフル中…`);
+
+        let lastPair = '';
+        for (let i = 0; i < level.shuffles; i++) {
+          // 上級では約3割の確率で3つ同時巡回置換を混ぜる
+          const doCycle = level.allowCycle && i > 0 && Math.random() < 0.32;
+          if (doCycle) {
+            const dir = Math.random() < 0.5 ? 1 : -1;
+            await animateCycle(dir, level.duration);
+            lastPair = 'cycle';
+          } else {
+            // 直前と全く同じペアの連続を避けて自然な動きにする
+            const pairs = [[0, 1], [1, 2], [0, 2]];
+            let chosen;
+            do {
+              chosen = pairs[Math.floor(Math.random() * pairs.length)];
+            } while (`${chosen[0]}-${chosen[1]}` === lastPair);
+            lastPair = `${chosen[0]}-${chosen[1]}`;
+            await animateSwap(chosen[0], chosen[1], level.duration);
+          }
+
+          if (level.pauseBetween > 0 && i < level.shuffles - 1) {
+            await wait(level.pauseBetween);
+          }
+        }
+
+        // 3. 選択フェーズ
+        state.phase = 'selecting';
+        shuffleIndicator.classList.add('btn-hidden');
+        setStatus('種が入っている茶碗を選んでください');
+        state.bowls.forEach(b => b.el.classList.add('selectable'));
+      }
+
+      async function handleBowlSelect(bowlId) {
+        if (state.phase !== 'selecting') return;
+        state.phase = 'result';
+
+        // 選択不可にする
+        state.bowls.forEach(b => b.el.classList.remove('selectable'));
+
+        const chosenBowl = state.bowls[bowlId];
+        const seedBowl = state.bowls[state.seedBowlId];
+        const level = LEVELS[state.levelKey];
+        const isCorrect = bowlId === state.seedBowlId;
+
+        if (isCorrect) {
+          // 正解！段階的な開花アニメーション
+          state.streak += 1;
+          streakCountEl.textContent = String(state.streak);
+
+          playWoodClick(true);
+          seedBowl.plantSpot.classList.add('visible', 'stage-seed');
+          seedBowl.el.classList.add('lifted-high');
+          setStatus('正解！種から芽が出て…', 'success');
+
+          await wait(340);
+          seedBowl.plantSpot.classList.add('stage-sprout');
+
+          await wait(420);
+          seedBowl.plantSpot.classList.add('stage-bud');
+
+          await wait(380);
+          seedBowl.plantSpot.classList.add('stage-bloom');
+          playBloomChime(state.levelKey);
+
+          // 花びらパーティクルを発生
+          const count = state.levelKey === 'hard' ? 52 : state.levelKey === 'medium' ? 38 : 28;
+          spawnBloomParticles(seedBowl.x, seedBowl.y, level.petalColors, count);
+
+          setStatus(`見事！${level.flowerName}の花が咲きました！`, 'success');
+          setLevelButtonsDisabled(false);
+          updateActionButtons('win');
+        } else {
+          // 不正解…
+          state.streak = 0;
+          streakCountEl.textContent = '0';
+
+          playWoodClick(true);
+          chosenBowl.el.classList.add('lifted');
+          chosenBowl.emptyMark.classList.add('visible');
+          playMissSound();
+          setStatus('はずれ… こちらは空っぽでした', 'fail');
+
+          // 少し遅れて正解の茶碗も持ち上げて種を見せる
+          await wait(720);
+          playWoodClick(true);
+          seedBowl.plantSpot.classList.add('visible', 'stage-seed');
+          seedBowl.el.classList.add('lifted');
+          setStatus('はずれ… 種はこちらの茶碗にありました', 'fail');
+
+          setLevelButtonsDisabled(false);
+          updateActionButtons('lose');
+        }
+      }
+
+      /* ======================================================================
+         10. UIイベント登録
+         ====================================================================== */
+      function selectLevel(levelKey) {
+        if (state.phase === 'reveal' || state.phase === 'shuffling') return;
+        state.levelKey = levelKey;
+        levelBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.level === levelKey);
+        });
+        state.phase = 'idle';
+        resetBowlsVisuals();
+        const lv = LEVELS[levelKey];
+        setStatus(`${lv.label}（${lv.flowerName}）を選択しました。「はじめる」で開始します`);
+        updateActionButtons('idle');
+      }
+
+      levelBtns.forEach(btn => {
+        btn.addEventListener('click', () => selectLevel(btn.dataset.level));
+      });
+
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', startGame);
+
+      nextLevelBtn.addEventListener('click', () => {
+        const nextKey = LEVELS[state.levelKey].next;
+        if (nextKey) {
+          selectLevel(nextKey);
+          startGame();
+        }
+      });
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        soundToggleBtn.classList.toggle('muted', state.muted);
+        iconSoundOn.classList.toggle('btn-hidden', state.muted);
+        iconSoundOff.classList.toggle('btn-hidden', !state.muted);
+        if (!state.muted) {
+          playWoodClick(true);
+        }
+      });
+
+      window.addEventListener('resize', resizeParticleCanvas);
+
+      // 初期セットアップ
+      window.addEventListener('DOMContentLoaded', () => {
+        initBowls();
+        resizeParticleCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
