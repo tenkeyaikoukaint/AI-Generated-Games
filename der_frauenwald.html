@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Der Frauenwald — 女の森の冒険</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #05140c;
+    --bg-panel: #0a2215;
+    --bg-card: #0f2e1d;
+    --border-emerald: #1f5c3a;
+    --accent-emerald: #6ee7b7;
+    --accent-bright: #34d399;
+    --accent-gold: #fcd34d;
+    --text-main: #e2f5ea;
+    --text-muted: #86b89c;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(252, 211, 77, 0.05) 0%, transparent 45%);
+    color: var(--text-main);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-serif-jp {
+    font-family: 'Noto Serif JP', serif;
+  }
+
+  /* Subtle CRT / Forest glass panel */
+  .forest-panel {
+    background: rgba(10, 34, 21, 0.92);
+    border: 1px solid var(--border-emerald);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(110, 231, 183, 0.12);
+    backdrop-filter: blur(8px);
+  }
+
+  .forest-card {
+    background: rgba(15, 46, 29, 0.85);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(5, 20, 12, 0.6);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(52, 211, 153, 0.35);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(52, 211, 153, 0.6);
+  }
+
+  /* Log entry animations */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .log-entry {
+    animation: fadeSlideIn 0.25s ease-out forwards;
+  }
+
+  /* Action button styling */
+  .btn-forest {
+    background: linear-gradient(180deg, #144329 0%, #0c2b1a 100%);
+    border: 1px solid #2b7a4f;
+    color: #e2f5ea;
+    transition: all 0.15s ease;
+    box-shadow: 0 3px 0 #05160c;
+  }
+  .btn-forest:hover:not(:disabled) {
+    background: linear-gradient(180deg, #1b5736 0%, #103822 100%);
+    border-color: #6ee7b7;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(52, 211, 153, 0.2), 0 3px 0 #05160c;
+  }
+  .btn-forest:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #05160c;
+  }
+  .btn-forest:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #785513 0%, #4d350a 100%);
+    border: 1px solid #d97706;
+    color: #fef3c7;
+    transition: all 0.15s ease;
+    box-shadow: 0 3px 0 #261a04;
+  }
+  .btn-gold:hover:not(:disabled) {
+    background: linear-gradient(180deg, #926819 0%, #63440d 100%);
+    border-color: #fcd34d;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(252, 211, 77, 0.28), 0 3px 0 #261a04;
+  }
+  .btn-gold:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #261a04;
+  }
+
+  .pulse-glow {
+    animation: pulseGlow 2s infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(110, 231, 183, 0.45), 0 3px 0 #05160c; }
+    50% { box-shadow: 0 0 14px 2px rgba(110, 231, 183, 0.65), 0 3px 0 #05160c; }
+  }
+
+  .pulse-gold {
+    animation: pulseGold 2s infinite;
+  }
+  @keyframes pulseGold {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(252, 211, 77, 0.45), 0 3px 0 #261a04; }
+    50% { box-shadow: 0 0 14px 2px rgba(252, 211, 77, 0.7), 0 3px 0 #261a04; }
+  }
+
+  /* Mini-map node box */
+  .map-node {
+    transition: all 0.2s ease;
+  }
+  .map-node-active {
+    background: rgba(16, 185, 129, 0.28);
+    border-color: #6ee7b7;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+  }
+  .map-node-link {
+    background: rgba(15, 46, 29, 0.7);
+    border-color: rgba(52, 211, 153, 0.35);
+    cursor: pointer;
+  }
+  .map-node-link:hover {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: #6ee7b7;
+  }
+  .map-node-empty {
+    background: rgba(5, 20, 12, 0.35);
+    border-color: rgba(31, 92, 58, 0.2);
+    opacity: 0.45;
+  }
+
+  /* Floating fireflies */
+  .firefly {
+    position: fixed;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #6ee7b7;
+    box-shadow: 0 0 8px 2px rgba(110, 231, 183, 0.6);
+    pointer-events: none;
+    opacity: 0;
+    animation: floatFirefly 10s infinite ease-in-out;
+    z-index: 0;
+  }
+  @keyframes floatFirefly {
+    0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+    25% { opacity: 0.7; }
+    50% { transform: translate(25px, -35px) scale(1.1); opacity: 0.4; }
+    75% { opacity: 0.8; }
+    100% { transform: translate(-15px, -70px) scale(0.5); opacity: 0; }
+  }
+</style>
+</head>
+<body class="text-sm sm:text-base selection:bg-emerald-700 selection:text-white">
+
+<!-- Ambient Fireflies -->
+<div class="firefly" style="top: 80%; left: 12%; animation-delay: 0s;"></div>
+<div class="firefly" style="top: 65%; left: 82%; animation-delay: 2.5s; background:#fcd34d; box-shadow:0 0 8px 2px rgba(252,211,77,0.5);"></div>
+<div class="firefly" style="top: 40%; left: 25%; animation-delay: 5s;"></div>
+<div class="firefly" style="top: 88%; left: 55%; animation-delay: 7s;"></div>
+
+<div class="relative z-10 max-w-6xl mx-auto p-2 sm:p-4 flex flex-col gap-3 min-h-screen">
+
+  <!-- TOP HEADER -->
+  <header class="forest-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-950 border border-emerald-500/40 flex items-center justify-center shrink-0">
+        <!-- Forest Leaf Emblem SVG -->
+        <svg class="w-6 h-6 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 3C7 7 5 12 7 17c1.5 3.5 5 4 5 4s3.5-.5 5-4c2-5 0-10-5-14z" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 21V9" stroke-linecap="round"/>
+          <path d="M12 14l3-2.5M12 11.5L9 9.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-serif-jp text-base sm:text-lg font-bold tracking-wide text-emerald-200 leading-tight">
+          Der Frauenwald <span class="text-xs sm:text-sm font-normal text-amber-300/90 ml-1">— 女の森の冒険</span>
+        </h1>
+        <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-emerald-300/80">
+          <span id="region-badge" class="px-2 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-500/30 text-emerald-200 font-medium">村</span>
+          <span>発見: <strong id="visited-count" class="text-emerald-100">1</strong> / 216</span>
+          <span class="text-amber-300">所持金: <strong id="coin-count">50</strong> G</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-sound" onclick="toggleSound()" class="btn-forest px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1" title="効果音 ON/OFF">
+        <span id="sound-icon">🔊</span><span class="hidden sm:inline">音</span>
+      </button>
+      <button onclick="saveGame(true)" class="btn-forest px-2.5 py-1.5 rounded-xl text-xs" title="セーブ">
+        💾 <span class="hidden sm:inline">記録</span>
+      </button>
+      <button onclick="openResetModal()" class="btn-forest px-2.5 py-1.5 rounded-xl text-xs text-rose-200 border-rose-800/70" title="最初からやり直す">
+        ↺ <span class="hidden sm:inline">初期化</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT GRID -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+
+    <!-- LEFT/CENTER: SCENE & STORY LOG (7 cols on desktop) -->
+    <main class="lg:col-span-7 flex flex-col gap-3">
+
+      <!-- Current Location Banner -->
+      <section class="forest-panel rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="scene-icon" class="w-12 h-12 rounded-xl bg-emerald-950/90 border border-emerald-500/35 flex items-center justify-center text-2xl shrink-0">
+            🏡
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="loc-id" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">#1</span>
+              <span id="loc-region-sub" class="text-xs text-emerald-400/90 truncate">女の森の村</span>
+            </div>
+            <h2 id="loc-name" class="font-serif-jp text-lg sm:text-xl font-bold text-white truncate">村の入り口</h2>
+          </div>
+        </div>
+        <div id="loc-presence" class="flex flex-wrap justify-end gap-1.5 shrink-0">
+          <!-- NPC / Item badges injected here -->
+        </div>
+      </section>
+
+      <!-- Story / Event Log -->
+      <section class="forest-panel rounded-2xl p-3.5 sm:p-4 flex-1 flex flex-col min-h-[280px] max-h-[460px] lg:max-h-[520px]">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-emerald-800/60 text-xs text-emerald-400">
+          <span class="font-medium tracking-wider">冒険の記録</span>
+          <span id="quest-hint-mini" class="text-amber-300/90 truncate max-w-[65%]">音楽ホールでゆえなと話してみよう</span>
+        </div>
+        <div id="story-log" class="flex-1 overflow-y-auto pr-1 space-y-2.5 text-sm leading-relaxed">
+          <!-- Log messages appear here -->
+        </div>
+      </section>
+
+      <!-- Action Bar -->
+      <section class="forest-panel rounded-2xl p-3 flex flex-wrap items-center gap-2">
+        <button id="btn-talk" onclick="handleTalk()" class="btn-forest flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-medium flex items-center justify-center gap-1.5 text-sm">
+          <span>💬</span> 話しかける
+        </button>
+        <button id="btn-look" onclick="handleLook()" class="btn-forest flex-1 min-w-[110px] py-2.5 px-3 rounded-xl font-medium flex items-center justify-center gap-1.5 text-sm">
+          <span>🔍</span> 調べる
+        </button>
+        <button id="btn-facility" onclick="handleFacility()" class="btn-gold flex-1 min-w-[130px] py-2.5 px-3 rounded-xl font-medium flex items-center justify-center gap-1.5 text-sm hidden">
+          <span id="facility-icon">✨</span> <span id="facility-label">施設・イベント</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- RIGHT: MINI-MAP, D-PAD, NOTEBOOK (5 cols on desktop) -->
+    <aside class="lg:col-span-5 flex flex-col gap-3">
+
+      <!-- Local Mini-Map & Directional Pad -->
+      <section class="forest-panel rounded-2xl p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-medium text-emerald-300 tracking-wider">周囲マップ & 移動 <span class="text-emerald-500 font-normal">(矢印キー / WASD)</span></span>
+          <span id="available-dirs" class="text-[11px] text-emerald-400">北・東・西・南</span>
+        </div>
+
+        <!-- 3x3 Local Map Grid -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <div></div>
+          <!-- NORTH -->
+          <button id="map-n" onclick="move('n')" class="map-node rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]">
+            <span class="text-[10px] text-emerald-400 font-bold">↑ 北</span>
+            <span id="map-n-name" class="text-xs font-medium text-emerald-100 leading-tight line-clamp-2 mt-0.5">—</span>
+          </button>
+          <div></div>
+
+          <!-- WEST -->
+          <button id="map-w" onclick="move('w')" class="map-node rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]">
+            <span class="text-[10px] text-emerald-400 font-bold">← 西</span>
+            <span id="map-w-name" class="text-xs font-medium text-emerald-100 leading-tight line-clamp-2 mt-0.5">—</span>
+          </button>
+
+          <!-- CENTER (CURRENT) -->
+          <div class="map-node map-node-active rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]">
+            <span class="text-[10px] text-amber-300 font-bold">現在地</span>
+            <span id="map-c-name" class="text-xs font-bold text-white leading-tight line-clamp-2 mt-0.5">村の入り口</span>
+          </div>
+
+          <!-- EAST -->
+          <button id="map-e" onclick="move('e')" class="map-node rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]">
+            <span class="text-[10px] text-emerald-400 font-bold">→ 東</span>
+            <span id="map-e-name" class="text-xs font-medium text-emerald-100 leading-tight line-clamp-2 mt-0.5">—</span>
+          </button>
+
+          <div></div>
+          <!-- SOUTH -->
+          <button id="map-s" onclick="move('s')" class="map-node rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]">
+            <span class="text-[10px] text-emerald-400 font-bold">↓ 南</span>
+            <span id="map-s-name" class="text-xs font-medium text-emerald-100 leading-tight line-clamp-2 mt-0.5">—</span>
+          </button>
+          <div></div>
+        </div>
+      </section>
+
+      <!-- Tabbed Adventure Notebook -->
+      <section class="forest-panel rounded-2xl p-3.5 flex-1 flex flex-col min-h-[250px] max-h-[380px]">
+        <div class="flex gap-1.5 mb-3 bg-emerald-950/80 p-1 rounded-xl border border-emerald-800/60">
+          <button onclick="switchTab('quests')" id="tab-quests" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition bg-emerald-800 text-white">
+            👥 人々・物語
+          </button>
+          <button onclick="switchTab('items')" id="tab-items" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition text-emerald-300 hover:bg-emerald-900/60">
+            🎒 持ち物 (<span id="item-count">0</span>)
+          </button>
+          <button onclick="switchTab('areas')" id="tab-areas" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition text-emerald-300 hover:bg-emerald-900/60">
+            🗺️ エリア図鑑
+          </button>
+        </div>
+
+        <div id="notebook-content" class="flex-1 overflow-y-auto pr-1 space-y-2 text-xs">
+          <!-- Tab content rendered here -->
+        </div>
+      </section>
+
+    </aside>
+  </div>
+</div>
+
+<!-- DIALOGUE / EVENT MODAL -->
+<div id="modal-overlay" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+  <div class="forest-panel rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl border-emerald-400/50 animate-[fadeSlideIn_0.2s_ease-out]">
+    <!-- Modal Header -->
+    <div class="bg-emerald-950/90 px-4 py-3 border-b border-emerald-800/70 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="modal-portrait" class="w-12 h-12 rounded-xl bg-emerald-900/80 border border-emerald-500/40 flex items-center justify-center shrink-0 overflow-hidden">
+          <!-- SVG Portrait -->
+        </div>
+        <div>
+          <h3 id="modal-title" class="font-serif-jp font-bold text-base text-amber-200">キャラクター名</h3>
+          <p id="modal-subtitle" class="text-xs text-emerald-400">肩書き・場所</p>
+        </div>
+      </div>
+      <button onclick="closeModal()" class="text-emerald-400 hover:text-white px-2 py-1 rounded-lg hover:bg-emerald-900/60 text-lg leading-none" aria-label="閉じる">✕</button>
+    </div>
+
+    <!-- Modal Body -->
+    <div id="modal-body" class="p-4 sm:p-5 text-sm leading-relaxed text-emerald-50 max-h-[52vh] overflow-y-auto space-y-3">
+      <!-- Dialogue text -->
+    </div>
+
+    <!-- Modal Choices -->
+    <div id="modal-choices" class="p-3.5 bg-emerald-950/60 border-t border-emerald-800/60 flex flex-col gap-2">
+      <!-- Choice buttons -->
+    </div>
+  </div>
+</div>
+
+<!-- RESET CONFIRM MODAL -->
+<div id="reset-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="forest-panel rounded-2xl w-full max-w-sm p-5 text-center space-y-4">
+    <h3 class="font-serif-jp font-bold text-lg text-amber-200">冒険を最初からやり直しますか？</h3>
+    <p class="text-xs text-emerald-200/80 leading-relaxed">現在の進行状況・持ち物・発見記録がすべてリセットされます。</p>
+    <div class="flex gap-2 justify-center">
+      <button onclick="closeResetModal()" class="btn-forest px-4 py-2 rounded-xl text-sm flex-1">キャンセル</button>
+      <button onclick="confirmReset()" class="bg-rose-900 hover:bg-rose-800 border border-rose-500 text-white px-4 py-2 rounded-xl text-sm flex-1 transition">初期化する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. EXACT ORIGINAL DATA (100% VERBATIM - 216 NODES)
+// ============================================================================
+const njp = [
+  "", "藤沢美幸", "ゆえな", "セーラ", "坂内循",
+  "島の宝", "牛の仮面の男", "少年", "丘の妖精", ""
+];
+
+const plname = [
+  "","村の入り口","広場","回廊","音楽ホール","中庭","図書館","中庭","木工ルーム","小広場","編集室",
+  "印刷所","ギャラリー","広場","中庭","民家","回廊","動物小屋","民家","回廊","研究室",
+  "中庭","療養所","畑","森の小径","バードサンクチュアリ","妖精の丘","丘の上","林道","林道","林道",
+  "林道","鹿の苑","林道","林間学校","広場","乙女の丘","神殿","分かれ道","丘の上","林道",
+  "森の小径","森の小径","泉","洞窟の入り口","お花畑","林道","林道","喫茶店","渓谷","水車小屋",
+  "滝","渓谷","上り坂（天使の山）","隠者小屋","がけ道","峠","山道","預言の社","山頂","山道",
+  "駅","街道","街道","街道","街道","街道","街道","街道","街道","街道",
+  "街道","街道","街道","街道","街道","街道","街道","街道","街道","街道",
+  "街道","町の入り口","細い坑道","壁画","細い坑道","水没した道","隠れ家のあと","細い坑道","細い坑道","のぼり坂",
+  "崖のうえ","大ホール","鍾乳洞","鍾乳洞","くねった道","くねった道","くねった道","くねった道","中央の部屋","山道",
+  "山道","山道","林道","林道","林道","街道","街道","街道","街道","街道",
+  "村の入り口","広場","雑貨屋","民家","浜辺","浜辺","海","海","海","海",
+  "海","海","海","海","海","海","海","海","海","海",
+  "海","海","海","海","海","海","浜辺（島）","がけ道","灯台","森",
+  "小屋","洞窟の入り口","洞窟","広場","裏通り","酒場の前","酒場","マーケット","町はずれ","裏通り",
+  "林道","がけ","がけ","裏通り","登山口","水車の前","粉ひき小屋","急坂","門の前","林道",
+  "くねった道","山道","急坂","山頂","下水道","下水道","厨房","食料庫","井戸","大広間",
+  "エントランスホール","宮殿の前","寝室","回廊","兵舎","やぐらの中","見張り台","牢屋の前","牢屋","城壁",
+  "城壁","城壁","城壁","塔（２Ｆ）","塔（１Ｆ）","地下室","地下道","地下道","地下道","地下道",
+  "実験室","トラップルーム","宝物庫","坑道","坑道","坑道","貯水池（井戸の中）","貯水池","貯水池","歩道",
+  "門の前","橋","鏡池","滝の前","神殿の前","神殿","像の前","あずまや","刺繍花壇","刺繍花壇",
+  "わかれ道","グロッタ","グロッタ","パーゴラ","パーゴラ","歩道"
+];
+
+const mapfw = [
+  0,2,13,0,3,12,0,5,0,7,9,
+  0,0,14,18,0,19,0,0,21,0,
+  22,0,1,28,26,27,0,0,40,0,
+  33,0,35,0,0,38,0,39,0,46,
+  42,0,45,0,0,47,52,0,53,51,
+  0,0,55,0,0,60,59,0,0,100,
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,84,0,83,85,86,89,90,91,
+  0,93,94,0,0,95,0,97,0,101,
+  0,103,104,105,106,107,108,109,110,111,
+  115,113,0,112,116,117,124,123,122,125,
+  126,127,128,129,130,131,132,133,134,135,
+  136,0,0,137,0,0,0,140,0,0,
+  142,0,0,154,144,0,146,149,150,151,
+  152,153,0,155,156,158,0,159,0,161,
+  162,163,164,0,0,167,170,0,0,173,
+  0,0,0,0,0,0,0,176,0,177,
+  180,0,182,183,184,185,0,189,199,0,
+  190,194,0,195,0,0,169,197,198,202,
+  216,203,0,205,206,0,208,0,172,0,
+  210,0,212,211,214,213
+];
+
+const maprt = [
+  0,61,5,2,0,6,0,8,0,0,11,
+  0,0,0,16,14,17,0,0,20,0,
+  0,0,0,1,24,0,0,29,30,31,
+  32,0,34,0,36,0,38,0,0,0,
+  40,0,42,43,0,0,0,47,52,49,
+  0,0,54,0,56,57,58,0,0,0,
+  62,63,64,65,66,67,68,69,70,71,
+  72,73,74,75,76,77,78,79,80,81,
+  82,144,44,0,0,0,0,85,0,0,
+  0,88,0,0,92,97,0,0,98,0,
+  102,0,0,0,0,0,0,0,0,0,
+  112,0,0,0,0,0,120,117,118,121,
+  0,123,124,125,126,0,128,129,130,131,
+  0,133,134,135,136,0,138,139,0,0,
+  140,143,0,148,0,145,0,0,0,0,
+  0,0,0,0,0,0,156,0,0,154,
+  0,0,0,0,153,165,169,167,0,174,
+  170,171,0,175,176,177,0,0,178,0,
+  0,181,0,0,0,0,186,187,0,189,
+  0,190,192,0,0,195,0,0,0,185,
+  200,0,204,0,0,0,205,0,208,209,
+  212,0,0,0,216,0
+];
+
+const maplt = [
+  0,24,3,0,0,2,5,0,7,0,0,
+  10,0,0,15,0,14,16,0,0,19,
+  0,0,0,25,0,0,0,0,28,29,
+  30,31,0,33,0,35,0,37,0,41,
+  0,43,44,83,0,0,48,0,50,0,
+  0,49,0,53,0,55,56,57,0,0,
+  1,61,62,63,64,65,66,67,68,69,
+  70,71,72,73,74,75,76,77,78,79,
+  80,81,0,0,88,0,0,92,0,0,
+  0,95,0,0,0,0,96,99,0,0,
+  0,101,0,0,0,0,0,0,0,0,
+  0,111,0,0,0,0,118,119,0,117,
+  120,0,122,123,124,125,0,127,128,129,
+  130,0,132,133,134,135,0,137,138,141,
+  0,0,142,82,146,0,0,144,0,0,
+  0,0,165,160,0,157,0,0,0,0,
+  0,0,0,0,166,0,168,0,167,171,
+  172,0,0,170,174,175,176,179,0,0,
+  182,0,0,0,200,187,188,0,190,192,
+  0,193,0,0,196,162,0,0,0,201,
+  0,0,0,203,207,0,212,209,210,0,
+  0,211,0,0,0,215
+];
+
+const mapbk = [
+  0,23,1,4,0,7,0,9,0,10,0,
+  0,5,2,13,0,0,0,14,16,0,
+  19,21,0,0,0,25,26,24,0,0,
+  0,0,31,0,33,0,0,36,38,29,
+  0,41,0,0,43,40,46,0,0,0,
+  50,47,49,0,53,0,0,0,57,56,
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,85,83,86,87,0,0,88,89,
+  90,0,92,93,96,0,98,0,0,60,
+  100,0,102,103,104,105,106,107,108,109,
+  110,114,112,0,111,115,116,0,0,0,
+  0,119,118,117,120,121,122,123,124,125,
+  126,127,128,129,130,131,134,0,0,138,
+  0,141,0,145,0,147,0,0,148,149,
+  150,151,152,144,154,155,0,156,158,0,
+  160,161,162,163,0,0,166,0,197,167,
+  0,209,170,0,0,178,180,0,0,181,
+  0,183,184,185,186,0,0,0,188,191,
+  0,0,0,192,194,0,198,199,189,0,
+  0,200,202,0,204,205,0,207,0,211,
+  214,213,216,215,0,201
+];
+
+// Original look() descriptions preserved verbatim
+const originalLook = {
+  1: "村の入り口です。北に村の広場があります。",
+  4: "村の音楽ホールです。いつもは学生が練習しています。月に一度、都の楽団が演奏に来ます。",
+  6: "村の図書館です。世界の神話や経典、村の賢者が書き残した文献などが保存されています。",
+  10: "編集室です。ここでミニコミ誌を編集します。女性が多く働いています。",
+  11: "印刷所です。新型のグーテンベルグ印刷機が２台あります。",
+  12: "ギャラリーです。芸術家や一般の村人の作品を展示しています。",
+  17: "動物小屋です。ウサギやニワトリ、ハトなどを飼っています。",
+  20: "研究室です。薬草の研究をしています。",
+  22: "療養所です。病気のひとや身寄りのないひとの世話をしています。",
+  23: "村の畑です。野菜や穀類を作っています。",
+  24: "森の小径です。この時期はさわやかな風が吹いて空気もきれいです。",
+  25: "バードサンクチュアリです。さまざまな野鳥の鳴き声が聞こえてきます。",
+  27: "丘のうえです。木々の隙間から光が射して神秘的な光景です。",
+  32: "神聖な鹿が放し飼いにされています。近くの喫茶店でエサの鹿ビスケットを買うこともできます。",
+  34: "林間学校です。子供が自然について学びます。観察道具や顕微鏡、木工用具などがあります。二階は宿泊施設になっていて、一階の台所では調理も学べます。",
+  37: "女神さまがいらっしゃる神殿です。女神さまは休んでおいでです。",
+  43: "清らかな水が湧き出している泉です。",
+  44: "洞窟の入り口です。村で成人に達した者はかならずここを訪れます。",
+  45: "お花畑です。さまざまな色彩の野草が咲いています。",
+  48: "森のなかの喫茶店です。芸術家が芸術論を話すこともあります。ニスを塗った木材を基調にした内装です。コーヒー、自家製パン、鹿ビスケット、峠のバスケットランチなどを売っています。",
+  52: "森の渓谷です。地形が起伏に富んできれいな景色です。",
+  56: "森の北はずれにある峠です。山道は海の村まで続いています。",
+  58: "預言を受ける社です。祭壇と夢の預言のための草のベッドがあります。人生に迷ったひとや芸術家が訪れます。",
+  61: "村の駅です。馬車が停まっています。街道は城の町まで続いています。",
+  82: "城の町の入り口です。",
+  84: "洞窟のなかに古代の壁画があります。呪術的な模様です。",
+  86: "洞窟の道が水没しています。泳げば南に渡れそうです。",
+  87: "隠れ家の跡です。薪の燃えカスがあります。",
+  91: "がけの上です。眼下に森の風景が見えます。村の様子も見えます。民家からはかまどの煙が立ち昇っています。",
+  99: "洞窟の中央の部屋です。牛の仮面の男があぐらをかいて座っています。彼の姿をろうそくのあかりが照らしています。",
+  113: "村の唯一の雑貨屋です。生活品はなんでも売っています。",
+  116: "浜辺です。北には海がひろがっています。船があります。",
+  137: "船で島にたどりつきました。ここには何があるでしょう。",
+  139: "島の灯台です。海が広がっているむこうに岸辺と緑の森が見えます。",
+  141: "島の小屋です。机の上に冒険者の日記が残っています。",
+  149: "町はずれの通りです。山に向かって道が伸びています。",
+  153: "がけに沿ってつづいている道です。西に岩にうがたれた下水溝があります。",
+  159: "木に囲まれた門の前です。左右に城壁が伸びています。",
+  166: "下水道です。北の、上の方から光がさしています。",
+  167: "厨房です。流しが南にあり、下水溝が空いています。",
+  169: "南に井戸があります。ロープを使えば井戸を降りられそうです。",
+  176: "やぐらの中にいます。東に上り階段があります。",
+  177: "見張り台です。西に下り階段があり、南から城壁の上にでられます。",
+  180: "あなたは城壁の上を歩いています。遠くに山並みの景色が見えます。",
+  184: "塔の二階にいます。南の階段から下におりられます。",
+  185: "塔の一階にいます。西の出口から庭園に出られます。南の階段から地下に降りられます。",
+  197: "貯水池のわきを通る地下通路にいます。北の、上のほうから井戸の桶が吊り下がっています。",
+  209: "刺繍花壇です。花が作る模様が遠くから見ると絵のように見えます。",
+  212: "グロッタ（装飾洞窟）です。ろうそくに照らされて光る壁画がつづいています。",
+  214: "パーゴラ（つる棚の作る通路）です。アーチ状の棚から紫色の花が吊り下がっています。"
+};
+
+// ============================================================================
+// 2. REGIONS, ITEMS, CHARACTER METADATA & SVG PORTRAITS
+// ============================================================================
+const REGIONS = [
+  { id: "village", name: "女の森の村", short: "村", icon: "🏡", range: n => n >= 1 && n <= 23 },
+  { id: "forest", name: "女の森・天使の山", short: "森・山", icon: "🌲", range: n => (n >= 24 && n <= 60) || (n >= 100 && n <= 105) },
+  { id: "highway", name: "街道・駅", short: "街道", icon: "🐎", range: n => (n >= 61 && n <= 81) || (n >= 106 && n <= 110) },
+  { id: "cave", name: "試練の洞窟", short: "洞窟", icon: "🕯️", range: n => n >= 83 && n <= 99 },
+  { id: "sea_village", name: "海の村", short: "海の村", icon: "⚓", range: n => n >= 111 && n <= 116 },
+  { id: "ocean", name: "海と孤島", short: "海と島", icon: "⛵", range: n => n >= 117 && n <= 143 },
+  { id: "castle_town", name: "城の町・山麓", short: "城の町", icon: "🏘️", range: n => n === 82 || (n >= 144 && n <= 164) },
+  { id: "palace", name: "宮殿・地下迷宮", short: "宮殿・地下", icon: "🏰", range: n => n >= 165 && n <= 199 },
+  { id: "garden", name: "王宮の庭園", short: "庭園", icon: "🌺", range: n => n >= 200 && n <= 216 }
+];
+
+function getRegion(nodeId) {
+  return REGIONS.find(r => r.range(nodeId)) || REGIONS[0];
+}
+
+const ITEMS_DB = {
+  sheet_music: { name: "森のセレナーデの楽譜", icon: "🎼", desc: "図書館で見つけた古い三重奏の楽譜。フルート・ハープ・チェロのために書かれている。" },
+  deer_biscuit: { name: "鹿ビスケット", icon: "🍪", desc: "森の喫茶店の名物。鹿の苑の神聖な鹿たちの大好物。" },
+  basket_lunch: { name: "峠のバスケットランチ", icon: "🧺", desc: "自家製パンと季節の果物が詰まった温かいランチバスケット。" },
+  deer_memo: { name: "鹿の観察メモ", icon: "📝", desc: "神聖な鹿と触れ合って書き留めた観察記録。林間学校の子供たちが喜びそう。" },
+  spring_water: { name: "泉の清らかな水", icon: "💧", desc: "森の泉で汲んだ透き通る湧き水。ほのかに甘い香りがする。" },
+  dayflower_dew: { name: "ツユクサの雫", icon: "💎", desc: "妖精リトルブルーから授かった青い雫。女神パールデューへの尊い捧げもの。" },
+  angel_herb: { name: "天使の薬草", icon: "🌿", desc: "天使の山の山頂や島の森に自生する希少な薬草。強い癒やしの力を持つ。" },
+  herb_tea: { name: "特製ハーブティー", icon: "🍵", desc: "坂内循が調合してくれた香り高いハーブティー。心がすっと落ち着く。" },
+  blue_paint: { name: "青い絵の具", icon: "🎨", desc: "海の村の雑貨屋で手に入れた鮮やかな群青色の絵の具。" },
+  valley_sketch: { name: "渓谷のスケッチ", icon: "🖼️", desc: "少年トマスが描いた「渓谷の風」。ギャラリーに飾ればきっと評判になる。" },
+  rope: { name: "丈夫なロープ", icon: "🪢", desc: "雑貨屋で買った麻のロープ。宮殿の井戸を降りるのに役立ちそう。" },
+  lantern: { name: "携帯ランタン", icon: "🏮", desc: "暗い洞窟や地下通路を明るく照らしてくれる頼もしいランタン。" },
+  island_treasure: { name: "島の宝（星見の羅針盤）", icon: "🧭", desc: "孤島の洞窟に眠っていた古代の宝。星と森の導きを示す美しい羅針盤。" },
+  bull_emblem: { name: "自己発見の証", icon: "🐂", desc: "牛の仮面の男の試練を乗り越えた証。己の心を映す静かな輝きを放つ。" },
+  golden_harp: { name: "古代の金の竪琴", icon: "🪕", desc: "宮殿の宝物庫に納められていた伝説の楽器。女神の祝福が宿っている。" },
+  goddess_blessing: { name: "パールデューの祝福", icon: "✨", desc: "目覚めた女神パールデューから授かった、女の森を守護する永遠の光。" }
+};
+
+// Custom SVG Portraits for characters
+function getPortraitSVG(key) {
+  const portraits = {
+    yuena: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#133829"/><circle cx="24" cy="18" r="9" fill="#fde68a"/><path d="M12 42c0-7 5-12 12-12s12 5 12 12" fill="#34d399"/><path d="M15 16c2-7 16-7 18 0" fill="#1e293b"/><line x1="28" y1="28" x2="42" y2="22" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+    miyuki: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#1c352d"/><circle cx="24" cy="18" r="9" fill="#fed7aa"/><path d="M12 42c0-7 5-12 12-12s12 5 12 12" fill="#d97706"/><path d="M14 19c1-9 19-9 20 0-2-3-18-3-20 0z" fill="#451a03"/><circle cx="20" cy="19" r="1.2" fill="#1e293b"/><circle cx="28" cy="19" r="1.2" fill="#1e293b"/></svg>`,
+    sera: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#1e293b"/><circle cx="24" cy="18" r="9" fill="#fef3c7"/><path d="M12 42c0-7 5-12 12-12s12 5 12 12" fill="#f472b6"/><path d="M14 15c3-6 17-6 20 0" fill="#fbbf24"/><circle cx="34" cy="30" r="4" fill="#fbcfe8"/></svg>`,
+    jun: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#0f2e24"/><circle cx="24" cy="18" r="9" fill="#fde68a"/><path d="M12 42c0-7 5-12 12-12s12 5 12 12" fill="#e2e8f0"/><rect x="17" y="16" width="5" height="3.5" rx="1" fill="none" stroke="#334155" stroke-width="1.2"/><rect x="26" y="16" width="5" height="3.5" rx="1" fill="none" stroke="#334155" stroke-width="1.2"/><line x1="22" y1="17.5" x2="26" y2="17.5" stroke="#334155" stroke-width="1.2"/></svg>`,
+    thomas: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#172554"/><circle cx="24" cy="19" r="8.5" fill="#fed7aa"/><path d="M13 42c0-6.5 5-11 11-11s11 4.5 11 11" fill="#38bdf8"/><path d="M14 14c4-5 16-5 20 0z" fill="#7c2d12"/></svg>`,
+    fairy: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#0c4a6e"/><ellipse cx="14" cy="24" rx="7" ry="11" fill="#7dd3fc" opacity="0.6" transform="rotate(-20 14 24)"/><ellipse cx="34" cy="24" rx="7" ry="11" fill="#7dd3fc" opacity="0.6" transform="rotate(20 34 24)"/><circle cx="24" cy="19" r="7.5" fill="#e0f2fe"/><path d="M17 38c0-6 3-10 7-10s7 4 7 10" fill="#38bdf8"/></svg>`,
+    bull: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#1c1917"/><path d="M12 12c0 6 4 9 7 9M36 12c0 6-4 9-7 9" stroke="#fcd34d" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="16" y="16" width="16" height="16" rx="5" fill="#78350f"/><circle cx="21" cy="22" r="1.5" fill="#fef08a"/><circle cx="27" cy="22" r="1.5" fill="#fef08a"/></svg>`,
+    goddess: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#064e3b"/><circle cx="24" cy="24" r="18" fill="#34d399" opacity="0.25"/><circle cx="24" cy="18" r="8.5" fill="#fef9c3"/><path d="M11 43c2-9 7-14 13-14s11 5 13 14" fill="#a7f3d0"/><path d="M16 11l8-5 8 5" fill="none" stroke="#fcd34d" stroke-width="2"/></svg>`,
+    shop: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#291d12"/><text x="24" y="31" text-anchor="middle" font-size="24">☕</text></svg>`,
+    store: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#172e2a"/><text x="24" y="31" text-anchor="middle" font-size="24">🏪</text></svg>`,
+    prophecy: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#1e1b4b"/><text x="24" y="31" text-anchor="middle" font-size="24">🌙</text></svg>`,
+    zine: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect width="48" height="48" fill="#143325"/><text x="24" y="31" text-anchor="middle" font-size="24">📰</text></svg>`
+  };
+  return portraits[key] || portraits.shop;
+}
+
+// ============================================================================
+// 3. WEB AUDIO SYNTHESIZER (Gentle, Optional)
+// ============================================================================
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playTone(freq, duration = 0.12, type = 'sine', vol = 0.06, delay = 0) {
+  if (!state.sound) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+  } catch (e) {}
+}
+
+function sfxStep() { playTone(190, 0.06, 'triangle', 0.03); }
+function sfxBump() { playTone(110, 0.1, 'sawtooth', 0.03); }
+function sfxTalk() { playTone(440, 0.07, 'sine', 0.04); playTone(554, 0.08, 'sine', 0.04, 0.06); }
+function sfxItem() {
+  playTone(523.25, 0.15, 'triangle', 0.06, 0);
+  playTone(659.25, 0.15, 'triangle', 0.06, 0.1);
+  playTone(783.99, 0.25, 'triangle', 0.07, 0.2);
+}
+function sfxConcert() {
+  // Flute (sine high), Harp (triangle mid), Cello (triangle low) short serene progression
+  const notes = [
+    { f: 130.81, t: 0, d: 1.4, type: 'triangle', v: 0.05 }, // C3 cello
+    { f: 261.63, t: 0.1, d: 0.5, type: 'triangle', v: 0.04 }, // C4 harp
+    { f: 329.63, t: 0.25, d: 0.5, type: 'triangle', v: 0.04 }, // E4 harp
+    { f: 392.00, t: 0.4, d: 0.6, type: 'triangle', v: 0.04 }, // G4 harp
+    { f: 523.25, t: 0.55, d: 0.8, type: 'sine', v: 0.05 }, // C5 flute
+    { f: 659.25, t: 1.0, d: 0.6, type: 'sine', v: 0.05 }, // E5 flute
+    { f: 146.83, t: 1.5, d: 1.4, type: 'triangle', v: 0.05 }, // D3 cello
+    { f: 587.33, t: 1.6, d: 0.6, type: 'sine', v: 0.05 }, // D5 flute
+    { f: 493.88, t: 2.2, d: 0.6, type: 'sine', v: 0.05 }, // B4 flute
+    { f: 130.81, t: 2.9, d: 1.8, type: 'triangle', v: 0.05 }, // C3 cello
+    { f: 523.25, t: 2.9, d: 1.6, type: 'sine', v: 0.06 }, // C5 flute
+    { f: 783.99, t: 3.1, d: 1.4, type: 'triangle', v: 0.04 } // G5 harp
+  ];
+  notes.forEach(n => playTone(n.f, n.d, n.type, n.v, n.t));
+}
+
+// ============================================================================
+// 4. GAME STATE & PERSISTENCE
+// ============================================================================
+const SAVE_KEY = "frauenwald_rpg_save_v1";
+
+function createDefaultState() {
+  return {
+    pl: 1,
+    coins: 50,
+    sound: true,
+    visited: [1],
+    items: [],
+    flags: {
+      metYuena: false,
+      metMiyuki: false,
+      metSera: false,
+      metJun: false,
+      metThomas: false,
+      metFairy: false,
+      metBull: false,
+      foundSheetMusic: false,
+      gaveSheetMusic: false,
+      fedDeer: false,
+      helpedMiyuki: false,
+      helpedFairy: false,
+      helpedSera: false,
+      helpedJun: false,
+      helpedThomas: false,
+      exhibitedSketch: false,
+      sawMural: false,
+      sawHideout: false,
+      passedBullTrial: false,
+      concertDone: false,
+      goddessAwakened: false,
+      foundIslandTreasure: false,
+      foundGoldenHarp: false,
+      readDiary: false,
+      discoveredIsland: false,
+      discoveredTown: false
+    },
+    activeTab: "quests",
+    logs: []
+  };
+}
+
+let state = createDefaultState();
+
+function saveGame(showToast = false) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    if (showToast) {
+      addLog("冒険の記録を保存しました。", "system");
+      sfxItem();
+    }
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(createDefaultState(), parsed);
+      state.flags = Object.assign(createDefaultState().flags, parsed.flags || {});
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+// ============================================================================
+// 5. CHARACTER & ITEM PRESENCE LOGIC (Original positions preserved!)
+// ============================================================================
+function getNPCsAt(nodeId) {
+  const list = [];
+  // 1. 藤沢美幸 (pos 34: 林間学校) -> moves to Music Hall (4) after concert ready/done, or stays at 34
+  if (nodeId === 34) list.push({ id: "miyuki", name: "藤沢美幸", badge: "🎻 藤沢美幸" });
+  // 2. ゆえな (pos 4: 音楽ホール)
+  if (nodeId === 4) list.push({ id: "yuena", name: "ゆえな", badge: "🪈 ゆえな" });
+  // 3. セーラ (pos 45: お花畑)
+  if (nodeId === 45) list.push({ id: "sera", name: "セーラ", badge: "💐 セーラ" });
+  // 4. 坂内循 (pos 20: 研究室)
+  if (nodeId === 20) list.push({ id: "jun", name: "坂内循", badge: "🌿 坂内循" });
+  // 6. 牛の仮面の男 (pos 99: 中央の部屋)
+  if (nodeId === 99) list.push({ id: "bull", name: "牛の仮面の男", badge: "🐂 牛の仮面の男" });
+  // 7. 少年トマス (pos 52: 渓谷)
+  if (nodeId === 52) list.push({ id: "thomas", name: "少年（トマス）", badge: "🎨 少年トマス" });
+  // 8. 丘の妖精リトルブルー (pos 27: 丘の上)
+  if (nodeId === 27) list.push({ id: "fairy", name: "丘の妖精", badge: "🧚 丘の妖精" });
+
+  // Extra story presence without altering original 8
+  if (nodeId === 10) list.push({ id: "editor", name: "編集室の女性たち", badge: "📰 編集スタッフ" });
+  if (nodeId === 37 && state.flags.concertDone) list.push({ id: "goddess", name: "女神パールデュー", badge: "✨ 女神パールデュー" });
+  return list;
+}
+
+function getGroundItemsAt(nodeId) {
+  const list = [];
+  // 5. 島の宝 (pos 143: 洞窟)
+  if (nodeId === 143 && !state.flags.foundIslandTreasure) {
+    list.push({ id: "island_treasure", name: "島の宝" });
+  }
+  return list;
+}
+
+function hasItem(id) {
+  return state.items.includes(id);
+}
+
+function giveItem(id) {
+  if (!hasItem(id)) {
+    state.items.push(id);
+    const info = ITEMS_DB[id];
+    addLog(`【入手】${info.icon} 「${info.name}」を手に入れた！`, "discovery");
+    sfxItem();
+    renderAll();
+  }
+}
+
+function removeItem(id) {
+  state.items = state.items.filter(x => x !== id);
+  renderAll();
+}
+
+function addCoins(amount) {
+  state.coins += amount;
+  addLog(`【報酬】${amount} G を受け取った！`, "discovery");
+  renderAll();
+}
+
+// ============================================================================
+// 6. LOGGING & UI RENDERING
+// ============================================================================
+function addLog(html, type = "normal") {
+  state.logs.push({ html, type });
+  if (state.logs.length > 60) state.logs.shift();
+  renderLogs();
+}
+
+function renderLogs() {
+  const container = document.getElementById("story-log");
+  container.innerHTML = "";
+  state.logs.forEach(entry => {
+    const div = document.createElement("div");
+    div.className = "log-entry rounded-xl px-3 py-2 ";
+    if (entry.type === "move") {
+      div.className += "bg-emerald-950/60 border-l-2 border-emerald-500/60 text-emerald-100";
+    } else if (entry.type === "look") {
+      div.className += "bg-emerald-900/40 border border-emerald-700/50 text-emerald-50";
+    } else if (entry.type === "discovery") {
+      div.className += "bg-amber-950/50 border border-amber-500/40 text-amber-200 font-medium";
+    } else if (entry.type === "dialogue") {
+      div.className += "bg-teal-950/60 border-l-2 border-amber-400 text-emerald-50";
+    } else if (entry.type === "system") {
+      div.className += "text-xs text-emerald-400/90 italic px-1 py-0.5";
+    } else {
+      div.className += "text-emerald-100";
+    }
+    div.innerHTML = entry.html;
+    container.appendChild(div);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+function getQuestHint() {
+  const f = state.flags;
+  if (f.goddessAwakened) {
+    if (!f.passedBullTrial) return "洞窟の中央の部屋(#99)で自己発見の試練を受けよう";
+    if (!f.foundIslandTreasure) return "海の村(#116)から船で孤島の宝(#143)を探そう";
+    return "女の森のすべての大きな物語を紡ぎ終えました！自由探索を楽しもう";
+  }
+  if (f.concertDone) return "乙女の丘の奥、神殿(#37)へ行き女神パールデューに会おう！";
+  if (!f.metYuena) return "村の音楽ホール(#4)で「ゆえな」に話しかけてみよう";
+  if (!f.gaveSheetMusic) return "図書館(#6)で「森のセレナーデの楽譜」を探してゆえなに届けよう";
+  if (!f.helpedMiyuki) return "林間学校(#34)の藤沢美幸先生を訪ねよう";
+  if (!f.helpedSera) return "お花畑(#45)のセーラと、丘の上(#27)の妖精リトルブルーを訪ねよう";
+  return "全員の準備が整った！音楽ホール(#4)で三重奏を始めよう！";
+}
+
+function getFacilityAt(pl) {
+  if (pl === 48) return { icon: "☕", label: "喫茶店メニュー", action: openCafeModal };
+  if (pl === 113) return { icon: "🏪", label: "雑貨屋でお買い物", action: openStoreModal };
+  if (pl === 58) return { icon: "🌙", label: "夢の預言を受ける", action: openProphecyModal };
+  if (pl === 10) return { icon: "📰", label: "ミニコミ誌を読む", action: openZineModal };
+  if (pl === 61) return { icon: "🐎", label: "馬車で城の町へ", action: () => fastTravel(82, "馬車に揺られ、街道を一気に駆け抜けて城の町の入り口に到着した。") };
+  if (pl === 82) return { icon: "🐎", label: "馬車で女の森の村へ", action: () => fastTravel(61, "馬車に揺られ、女の森の村の駅へ戻ってきた。") };
+  if (pl === 116 && state.flags.discoveredIsland) return { icon: "⛵", label: "船で島へ直行", action: () => fastTravel(137, "帆を張り、慣れた航路で孤島の浜辺へと渡った。") };
+  if (pl === 137) return { icon: "⛵", label: "船で海の村へ戻る", action: () => fastTravel(116, "潮風を受けながら、海の村の浜辺へと戻った。") };
+  if (pl === 169) return { icon: "🪢", label: "井戸を降りる", action: useWellRope };
+  if (pl === 32 && hasItem("deer_biscuit") && !state.flags.fedDeer) return { icon: "🦌", label: "鹿にビスケットをあげる", action: feedDeerEvent };
+  if (pl === 43 && !hasItem("spring_water") && !state.flags.helpedFairy) return { icon: "💧", label: "泉の水を汲む", action: drawSpringWater };
+  if (pl === 12 && hasItem("valley_sketch") && !state.flags.exhibitedSketch) return { icon: "🖼️", label: "トマスの絵を展示する", action: exhibitSketchEvent };
+  if (pl === 4 && state.flags.gaveSheetMusic && state.flags.helpedMiyuki && state.flags.helpedSera && !state.flags.concertDone) {
+    return { icon: "🎵", label: "三重奏を演奏する！", action: playConcertFinale };
+  }
+  return null;
+}
+
+function renderAll() {
+  const pl = state.pl;
+  const reg = getRegion(pl);
+
+  // Header
+  document.getElementById("region-badge").textContent = reg.short;
+  document.getElementById("visited-count").textContent = state.visited.length;
+  document.getElementById("coin-count").textContent = state.coins;
+  document.getElementById("sound-icon").textContent = state.sound ? "🔊" : "🔇";
+
+  // Location Banner
+  document.getElementById("scene-icon").textContent = reg.icon;
+  document.getElementById("loc-id").textContent = "#" + pl;
+  document.getElementById("loc-region-sub").textContent = reg.name;
+  document.getElementById("loc-name").textContent = plname[pl];
+  document.getElementById("quest-hint-mini").textContent = getQuestHint();
+
+  // Presence badges
+  const presEl = document.getElementById("loc-presence");
+  presEl.innerHTML = "";
+  const npcs = getNPCsAt(pl);
+  const gItems = getGroundItemsAt(pl);
+  npcs.forEach(n => {
+    const span = document.createElement("span");
+    span.className = "px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-400/50 text-amber-200 text-xs font-medium";
+    span.textContent = n.badge;
+    presEl.appendChild(span);
+  });
+  gItems.forEach(it => {
+    const span = document.createElement("span");
+    span.className = "px-2.5 py-1 rounded-full bg-emerald-900/90 border border-emerald-400/60 text-emerald-200 text-xs font-medium";
+    span.textContent = "✨ " + it.name;
+    presEl.appendChild(span);
+  });
+
+  // Talk button highlight
+  const btnTalk = document.getElementById("btn-talk");
+  if (npcs.length > 0) {
+    btnTalk.classList.add("pulse-glow", "border-emerald-400");
+  } else {
+    btnTalk.classList.remove("pulse-glow", "border-emerald-400");
+  }
+
+  // Facility button
+  const fac = getFacilityAt(pl);
+  const btnFac = document.getElementById("btn-facility");
+  if (fac) {
+    btnFac.classList.remove("hidden");
+    btnFac.classList.add("pulse-gold");
+    document.getElementById("facility-icon").textContent = fac.icon;
+    document.getElementById("facility-label").textContent = fac.label;
+  } else {
+    btnFac.classList.add("hidden");
+    btnFac.classList.remove("pulse-gold");
+  }
+
+  // Mini-map
+  document.getElementById("map-c-name").textContent = plname[pl];
+  const dirs = [
+    { key: "n", target: mapfw[pl], el: "map-n", nameEl: "map-n-name", label: "北" },
+    { key: "s", target: mapbk[pl], el: "map-s", nameEl: "map-s-name", label: "南" },
+    { key: "w", target: maplt[pl], el: "map-w", nameEl: "map-w-name", label: "西" },
+    { key: "e", target: maprt[pl], el: "map-e", nameEl: "map-e-name", label: "東" }
+  ];
+  const availLabels = [];
+  dirs.forEach(d => {
+    const btn = document.getElementById(d.el);
+    const nameSpan = document.getElementById(d.nameEl);
+    if (d.target > 0) {
+      btn.disabled = false;
+      btn.className = "map-node map-node-link rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]";
+      const visitedMark = state.visited.includes(d.target) ? "" : " ✨";
+      nameSpan.textContent = plname[d.target] + visitedMark;
+      availLabels.push(d.label);
+    } else {
+      btn.disabled = true;
+      btn.className = "map-node map-node-empty rounded-xl border p-2 text-center flex flex-col items-center justify-center min-h-[58px]";
+      nameSpan.textContent = "—";
+    }
+  });
+  document.getElementById("available-dirs").textContent = availLabels.length ? availLabels.join("・") + "へ移動可" : "行き止まり";
+
+  // Notebook
+  document.getElementById("item-count").textContent = state.items.length;
+  renderNotebook();
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  ["quests", "items", "areas"].forEach(t => {
+    const el = document.getElementById("tab-" + t);
+    if (t === tab) {
+      el.className = "flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition bg-emerald-800 text-white";
+    } else {
+      el.className = "flex-1 py-1.5 px-2 rounded-lg text-xs font-medium transition text-emerald-300 hover:bg-emerald-900/60";
+    }
+  });
+  renderNotebook();
+}
+
+function renderNotebook() {
+  const container = document.getElementById("notebook-content");
+  container.innerHTML = "";
+
+  if (state.activeTab === "items") {
+    if (state.items.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-emerald-400/70">まだ何も持っていません。<br/>各地を調べたり、村人と話してみましょう。</div>`;
+      return;
+    }
+    state.items.forEach(id => {
+      const it = ITEMS_DB[id];
+      const div = document.createElement("div");
+      div.className = "forest-card rounded-xl p-2.5 flex items-start gap-2.5";
+      div.innerHTML = `
+        <div class="text-xl shrink-0">${it.icon}</div>
+        <div>
+          <div class="font-bold text-amber-200">${it.name}</div>
+          <div class="text-emerald-200/80 leading-snug mt-0.5">${it.desc}</div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  } else if (state.activeTab === "quests") {
+    const f = state.flags;
+    const people = [
+      {
+        name: "ゆえな", loc: "音楽ホール (#4)", met: f.metYuena,
+        done: f.concertDone,
+        status: f.concertDone ? "三重奏を大成功させた！" : f.gaveSheetMusic ? "楽譜を届けた。美幸先生とセーラの準備待ち" : "フルート奏者。図書館で楽譜を探している"
+      },
+      {
+        name: "藤沢美幸", loc: "林間学校 (#34)", met: f.metMiyuki,
+        done: f.helpedMiyuki,
+        status: f.helpedMiyuki ? "準備完了！音楽ホールへ向かう約束をした" : "小学校教師・チェロ奏者。ランチと鹿の観察メモが必要"
+      },
+      {
+        name: "セーラ", loc: "お花畑 (#45)", met: f.metSera,
+        done: f.helpedSera,
+        status: f.helpedSera ? "ツユクサの雫を受け取り、音楽会へ参加できる" : "ハープ奏者。女神さまへの捧げものを探している"
+      },
+      {
+        name: "丘の妖精 リトルブルー", loc: "丘の上 (#27)", met: f.metFairy,
+        done: f.helpedFairy,
+        status: f.helpedFairy ? "ツユクサの雫を授けてくれた" : "ツユクサの妖精。泉の清らかな水を欲しがっている"
+      },
+      {
+        name: "坂内循", loc: "研究室 (#20)", met: f.metJun,
+        done: f.helpedJun,
+        status: f.helpedJun ? "天使の薬草を届け、療養所の患者が元気になった" : "薬草研究者。天使の山の山頂などで採れる薬草を探している"
+      },
+      {
+        name: "少年トマス", loc: "渓谷 (#52)", met: f.metThomas,
+        done: f.exhibitedSketch,
+        status: f.exhibitedSketch ? "作品「渓谷の風」がギャラリーに展示された！" : f.helpedThomas ? "絵を完成させた！ギャラリー(#12)に飾ろう" : "画家志望の少年。海の村の雑貨屋の「青い絵の具」が欲しい"
+      },
+      {
+        name: "牛の仮面の男", loc: "洞窟・中央の部屋 (#99)", met: f.metBull,
+        done: f.passedBullTrial,
+        status: f.passedBullTrial ? "自己発見の試練を乗り越え、証を授かった" : "成人の洞窟の導き手。壁画(#84)と隠れ家(#87)を見て話そう"
+      }
+    ];
+
+    people.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "forest-card rounded-xl p-2.5 flex items-start justify-between gap-2";
+      div.innerHTML = `
+        <div>
+          <div class="font-bold ${p.done ? 'text-emerald-300' : 'text-amber-200'}">
+            ${p.done ? '✅' : p.met ? '🔸' : '❔'} ${p.name}
+            <span class="font-normal text-emerald-400/80 ml-1">${p.loc}</span>
+          </div>
+          <div class="text-emerald-100/80 mt-0.5">${p.met || p.done ? p.status : "まだ出会っていない"}</div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  } else if (state.activeTab === "areas") {
+    REGIONS.forEach(r => {
+      let total = 0, found = 0;
+      for (let i = 1; i <= 216; i++) {
+        if (r.range(i)) {
+          total++;
+          if (state.visited.includes(i)) found++;
+        }
+      }
+      const pct = Math.round((found / total) * 100);
+      const div = document.createElement("div");
+      div.className = "forest-card rounded-xl p-2.5 space-y-1.5";
+      div.innerHTML = `
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-emerald-100">${r.icon} ${r.name}</span>
+          <span class="text-emerald-300 font-mono">${found} / ${total} (${pct}%)</span>
+        </div>
+        <div class="w-full h-1.5 bg-emerald-950 rounded-full overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-emerald-500 to-amber-300 rounded-full transition-all" style="width:${pct}%"></div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+}
+
+// ============================================================================
+// 7. MOVEMENT & NAVIGATION
+// ============================================================================
+function move(dir) {
+  const pl = state.pl;
+  let next = 0;
+  let dirName = "";
+  if (dir === "n") { next = mapfw[pl]; dirName = "北"; }
+  if (dir === "s") { next = mapbk[pl]; dirName = "南"; }
+  if (dir === "w") { next = maplt[pl]; dirName = "西"; }
+  if (dir === "e") { next = maprt[pl]; dirName = "東"; }
+
+  if (next > 0) {
+    state.pl = next;
+    sfxStep();
+    const isNew = !state.visited.includes(next);
+    if (isNew) state.visited.push(next);
+    if (next === 137) state.flags.discoveredIsland = true;
+    if (next === 82) state.flags.discoveredTown = true;
+
+    let msg = `<strong>${dirName}</strong>へ進み、<strong>${plname[next]}</strong>に到着した。`;
+    const npcs = getNPCsAt(next);
+    if (npcs.length > 0) {
+      msg += `<br/><span class="text-amber-300">${npcs.map(x => x.name).join("、")}がいる。</span>`;
+    }
+    const gItems = getGroundItemsAt(next);
+    if (gItems.length > 0) {
+      msg += `<br/><span class="text-emerald-300">${gItems.map(x => x.name).join("、")}がある！</span>`;
+    }
+    addLog(msg, "move");
+    saveGame(false);
+    renderAll();
+  } else {
+    sfxBump();
+    addLog("そちらには進めない。", "system");
+  }
+}
+
+function fastTravel(destId, message) {
+  state.pl = destId;
+  if (!state.visited.includes(destId)) state.visited.push(destId);
+  sfxItem();
+  addLog(message, "discovery");
+  saveGame(false);
+  renderAll();
+}
+
+// ============================================================================
+// 8. LOOK / EXPLORATION EVENTS (Original look() + Rich Discoveries)
+// ============================================================================
+function handleLook() {
+  const pl = state.pl;
+  let base = originalLook[pl] || "特に変わったところはありません。周囲の静かな気配を感じます。";
+
+  // Dynamic enrichment based on location
+  addLog(`<strong>【${plname[pl]}を調べた】</strong><br/>${base}`, "look");
+
+  // Special interactive discoveries!
+  if (pl === 6 && !state.flags.foundSheetMusic) {
+    state.flags.foundSheetMusic = true;
+    addLog("古い神話の書棚のあいだから、美しく綴じられた楽譜が顔を覗かせている！", "discovery");
+    giveItem("sheet_music");
+  } else if (pl === 59 && !hasItem("angel_herb") && !state.flags.helpedJun) {
+    addLog("天使の山の山頂、澄んだ風に揺れる白い花をつけた希少な薬草を見つけた！", "discovery");
+    giveItem("angel_herb");
+  } else if (pl === 140 && !hasItem("angel_herb") && !state.flags.helpedJun) {
+    addLog("島の深い森の陽だまりに、希少な「天使の薬草」が群生しているのを見つけた！", "discovery");
+    giveItem("angel_herb");
+  } else if (pl === 84 && !state.flags.sawMural) {
+    state.flags.sawMural = true;
+    addLog("古代の壁画には「森と星と牛の仮面」が描かれている。洞窟の奥の男に話しかけるとき、この記憶が力になりそうだ。", "discovery");
+    sfxItem();
+  } else if (pl === 87 && !state.flags.sawHideout) {
+    state.flags.sawHideout = true;
+    addLog("隠れ家の跡の薪のそばに、かつて試練を受けた若者が刻んだ「恐れず己を見つめよ」という言葉を見つけた。", "discovery");
+    sfxItem();
+  } else if (pl === 141 && !state.flags.readDiary) {
+    state.flags.readDiary = true;
+    addLog("『冒険者の日記』を読んだ：「島の洞窟の奥に、星見の羅針盤を納めた。真に森を愛する者へ託す……」", "discovery");
+    sfxItem();
+  } else if (pl === 143 && !state.flags.foundIslandTreasure) {
+    state.flags.foundIslandTreasure = true;
+    addLog("洞窟の奥の石台の上で、まばゆく輝く箱を見つけた！", "discovery");
+    giveItem("island_treasure");
+    addCoins(100);
+  } else if (pl === 193 && !state.flags.foundGoldenHarp) {
+    state.flags.foundGoldenHarp = true;
+    addLog("王宮の宝物庫の奥で、埃をかぶった美しい金の竪琴を発見した！", "discovery");
+    giveItem("golden_harp");
+  } else if (pl === 191) {
+    addLog("古い実験台の上に、女の森の薬草と王宮の泉の成分を記した研究ノートが残されている。", "system");
+  } else if (pl === 203) {
+    addLog("鏡池の水面が青空と雲をそのまま映し出し、まるで空の上を歩いているようだ。", "system");
+  } else {
+    sfxStep();
+  }
+
+  saveGame(false);
+  renderAll();
+}
+
+// ============================================================================
+// 9. MODAL SYSTEM & CHARACTER DIALOGUE TREES
+// ============================================================================
+function openModal(portraitKey, title, subtitle, bodyHTML, choices) {
+  document.getElementById("modal-portrait").innerHTML = getPortraitSVG(portraitKey);
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-subtitle").textContent = subtitle;
+  document.getElementById("modal-body").innerHTML = bodyHTML;
+
+  const choicesEl = document.getElementById("modal-choices");
+  choicesEl.innerHTML = "";
+  choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = (c.gold ? "btn-gold" : "btn-forest") + " w-full py-2.5 px-3.5 rounded-xl text-left text-sm font-medium flex items-center justify-between";
+    btn.innerHTML = `<span>${c.text}</span><span class="text-xs opacity-70">▸</span>`;
+    btn.onclick = () => {
+      sfxTalk();
+      c.action();
+    };
+    choicesEl.appendChild(btn);
+  });
+
+  const overlay = document.getElementById("modal-overlay");
+  overlay.classList.remove("hidden");
+  overlay.classList.add("flex");
+}
+
+function closeModal() {
+  const overlay = document.getElementById("modal-overlay");
+  overlay.classList.add("hidden");
+  overlay.classList.remove("flex");
+}
+
+function handleFacility() {
+  const fac = getFacilityAt(state.pl);
+  if (fac) fac.action();
+}
+
+function handleTalk() {
+  const pl = state.pl;
+  const npcs = getNPCsAt(pl);
+  if (npcs.length === 0) {
+    sfxBump();
+    addLog("何に話しかけているのですか？", "system");
+    return;
+  }
+  sfxTalk();
+  const npc = npcs[0];
+  if (npc.id === "yuena") talkYuena();
+  else if (npc.id === "miyuki") talkMiyuki();
+  else if (npc.id === "sera") talkSera();
+  else if (npc.id === "jun") talkJun();
+  else if (npc.id === "thomas") talkThomas();
+  else if (npc.id === "fairy") talkFairy();
+  else if (npc.id === "bull") talkBull();
+  else if (npc.id === "editor") openZineModal();
+  else if (npc.id === "goddess") talkGoddess();
+}
+
+// --- 1. ゆえな (pos 4) ---
+function talkYuena() {
+  state.flags.metYuena = true;
+  const f = state.flags;
+
+  if (f.concertDone) {
+    openModal("yuena", "ゆえな", "音楽ホール (#4) ・ フルート奏者",
+      `<p>「さっきの三重奏、本当に素敵だったね！森じゅうに私たちの音が響き渡った気がするよ。」</p>
+       <p>「女神パールデューさまも、きっと神殿(#37)で微笑んでくださっているはず。よかったら会いに行ってみて！」</p>`,
+      [{ text: "また演奏を聴かせてね", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「あたし、ゆえな。これから美幸先生と演奏の練習をするの。<br/>あたしがフルート、セーラがハープ、美幸先生はチェロよ。」</p>`;
+  const choices = [];
+
+  if (!f.gaveSheetMusic) {
+    body += `<p class="text-amber-200/90">「でもね、大切な『森のセレナーデの楽譜』が見当たらないの……たしか村の図書館(#6)に預けてあったはずなんだけど。」</p>`;
+    if (hasItem("sheet_music")) {
+      choices.push({
+        text: "🎼 『森のセレナーデの楽譜』を渡す",
+        gold: true,
+        action: () => {
+          removeItem("sheet_music");
+          state.flags.gaveSheetMusic = true;
+          addCoins(30);
+          addLog("ゆえなに『森のセレナーデの楽譜』を届けた！", "dialogue");
+          openModal("yuena", "ゆえな", "音楽ホール (#4)",
+            `<p>「わあっ、これこれ！見つけてくれたんだね、ありがとう！」</p>
+             <p>「あとは林間学校(#34)の美幸先生と、お花畑(#45)のセーラが来てくれれば三重奏を始められるよ。二人にも声をかけてきてもらえる？」</p>`,
+            [{ text: "任せて！二人を呼んでくるよ", action: () => { closeModal(); saveGame(); renderAll(); } }]
+          );
+        }
+      });
+    }
+  } else if (f.helpedMiyuki && f.helpedSera) {
+    body += `<p class="text-emerald-300 font-medium">「美幸先生もセーラも準備ができたんだね！さあ、女神さまへ届ける三重奏を始めよう！」</p>`;
+    choices.push({
+      text: "🎵 三重奏の演奏を始める！",
+      gold: true,
+      action: () => { closeModal(); playConcertFinale(); }
+    });
+  } else {
+    body += `<p>「楽譜はばっちりだよ！あとは美幸先生(${f.helpedMiyuki ? "準備OK" : "林間学校#34"})とセーラ(${f.helpedSera ? "準備OK" : "お花畑#45"})が揃うのを待ってるの。」</p>`;
+  }
+
+  choices.push({ text: "また来るね", action: () => { closeModal(); renderAll(); } });
+  openModal("yuena", "ゆえな", "音楽ホール (#4) ・ フルート奏者", body, choices);
+}
+
+// --- 2. 藤沢美幸 (pos 34) ---
+function talkMiyuki() {
+  state.flags.metMiyuki = true;
+  const f = state.flags;
+
+  if (f.helpedMiyuki) {
+    openModal("miyuki", "藤沢美幸", "林間学校 (#34) ・ 小学校教師 / チェロ",
+      `<p>「おかげで子供たちの準備も万端よ。いつでも音楽ホール(#4)へチェロを持って向かえるわ！」</p>`,
+      [{ text: "音楽ホールで会いましょう", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「あたしは小学校教師の藤沢美幸。子供の世話はたいへん。」</p>
+              <p class="text-amber-200/90">「ゆえな達との練習にも行きたいんだけど、森の喫茶店(#48)の『峠のバスケットランチ』と、鹿の苑(#32)の『鹿の観察メモ』が揃うまで手が離せなくてね……」</p>`;
+  const choices = [];
+
+  if (hasItem("basket_lunch") && hasItem("deer_memo")) {
+    choices.push({
+      text: "🧺 ランチと鹿の観察メモを渡す",
+      gold: true,
+      action: () => {
+        removeItem("basket_lunch");
+        removeItem("deer_memo");
+        state.flags.helpedMiyuki = true;
+        addCoins(40);
+        addLog("藤沢美幸先生にランチと鹿の観察メモを届けた！", "dialogue");
+        openModal("miyuki", "藤沢美幸", "林間学校 (#34)",
+          `<p>「まあ、両方揃えてきてくれたの！？本当に助かったわ！これで子供たちも大喜びね。」</p>
+           <p>「私もチェロの調弦を済ませて、音楽ホール(#4)へ向かう準備をしておくわ！」</p>`,
+          [{ text: "演奏を楽しみにしています！", action: () => { closeModal(); saveGame(); renderAll(); } }]
+        );
+      }
+    });
+  } else {
+    choices.push({
+      text: "鹿の観察メモはどうやって取るの？",
+      action: () => {
+        openModal("miyuki", "藤沢美幸", "林間学校 (#34)",
+          `<p>「森の喫茶店(#48)で『鹿ビスケット』を買って、鹿の苑(#32)の鹿にあげてみて。とても懐いて、素敵な観察メモが書けるはずよ。」</p>`,
+          [{ text: "わかりました、行ってきます！", action: closeModal }]
+        );
+      }
+    });
+  }
+
+  choices.push({ text: "また来ます", action: () => { closeModal(); renderAll(); } });
+  openModal("miyuki", "藤沢美幸", "林間学校 (#34) ・ 小学校教師", body, choices);
+}
+
+// --- 3. セーラ (pos 45) ---
+function talkSera() {
+  state.flags.metSera = true;
+  const f = state.flags;
+
+  if (f.helpedSera) {
+    openModal("sera", "セーラ", "お花畑 (#45) ・ ハープ奏者",
+      `<p>「ツユクサの雫をありがとうございます。心が清らかになった気がします。音楽ホール(#4)での演奏、心を込めてハープを奏でますね。」</p>`,
+      [{ text: "楽しみにしてるよ", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「私はセーラです。これからお花を摘んで女神さまに差し上げるのです。」</p>
+              <p class="text-amber-200/90">「でも、女神パールデューさまに喜んでいただくには、妖精の丘のさらに上(#27)にいる『丘の妖精リトルブルー』の『ツユクサの雫』があると一番良いのですが……」</p>`;
+  const choices = [];
+
+  if (hasItem("dayflower_dew")) {
+    choices.push({
+      text: "💎 『ツユクサの雫』を渡す",
+      gold: true,
+      action: () => {
+        removeItem("dayflower_dew");
+        state.flags.helpedSera = true;
+        addCoins(40);
+        addLog("セーラに『ツユクサの雫』を届けた！", "dialogue");
+        openModal("sera", "セーラ", "お花畑 (#45)",
+          `<p>「まあ……！なんて透き通った青い雫でしょう。リトルブルーさまから託していただいたのですね。」</p>
+           <p>「これでお花を女神さまに捧げられます。私も音楽ホール(#4)へ行く準備が整いました！」</p>`,
+          [{ text: "音楽ホールで会おうね", action: () => { closeModal(); saveGame(); renderAll(); } }]
+        );
+      }
+    });
+  }
+
+  choices.push({ text: "妖精の丘へ行ってみるよ", action: () => { closeModal(); renderAll(); } });
+  openModal("sera", "セーラ", "お花畑 (#45) ・ ハープ奏者", body, choices);
+}
+
+// --- 4. 丘の妖精 リトルブルー (pos 27) ---
+function talkFairy() {
+  state.flags.metFairy = true;
+  const f = state.flags;
+
+  if (f.helpedFairy) {
+    openModal("fairy", "リトルブルー", "丘の上 (#27) ・ ツユクサの妖精",
+      `<p>「ふふ、泉のお水はおいしかったわ。女神パールデューさまが目覚める日も、きっと近いわね。」</p>`,
+      [{ text: "また遊びに来るね", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「わたしはツユクサの妖精のリトルブルー。<br/>女神のパールデューさまにツユクサの称号を譲っていただいたの。」</p>
+              <p class="text-sky-200">「ねえ旅人さん、森の泉(#43)の清らかなお水を少し分けてくれたら、とっておきの『ツユクサの雫』をわけてあげるわ！」</p>`;
+  const choices = [];
+
+  if (hasItem("spring_water")) {
+    choices.push({
+      text: "💧 泉の清らかな水を渡す",
+      gold: true,
+      action: () => {
+        removeItem("spring_water");
+        state.flags.helpedFairy = true;
+        giveItem("dayflower_dew");
+        addLog("リトルブルーから『ツユクサの雫』を授かった！", "dialogue");
+        openModal("fairy", "リトルブルー", "丘の上 (#27)",
+          `<p>「わあ、キラキラして冷たいお水！ありがとう！」</p>
+           <p>「お礼に『ツユクサの雫』をあげるわ。お花畑のセーラさんに届けてあげてね！」</p>`,
+          [{ text: "ありがとう、リトルブルー！", action: () => { closeModal(); saveGame(); renderAll(); } }]
+        );
+      }
+    });
+  }
+
+  choices.push({ text: "森の泉(#43)で水を汲んでくるよ", action: () => { closeModal(); renderAll(); } });
+  openModal("fairy", "リトルブルー", "丘の上 (#27) ・ ツユクサの妖精", body, choices);
+}
+
+// --- 5. 坂内循 (pos 20) ---
+function talkJun() {
+  state.flags.metJun = true;
+  const f = state.flags;
+
+  if (f.helpedJun) {
+    openModal("jun", "坂内循", "研究室 (#20) ・ 薬草研究者",
+      `<p>「きみが採ってきてくれた『天使の薬草』のおかげで、療養所(#22)のみんなもすっかり元気になったよ。」</p>
+       <p>「そうそう、城の宮殿の地下には古い実験室(#191)があるらしい。興味があれば探検してみるといいよ。」</p>`,
+      [{ text: "ありがとう、坂内さん", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「ぼくは坂内循。薬草の研究をしているんだ。」</p>
+              <p class="text-amber-200/90">「隣の療養所(#22)の患者さんのために、『天使の薬草』を探しているんだけど……天使の山の山頂(#59)か、海の向こうの島の森(#140)にしか生えていないんだ。」</p>`;
+  const choices = [];
+
+  if (hasItem("angel_herb")) {
+    choices.push({
+      text: "🌿 『天使の薬草』を渡す",
+      gold: true,
+      action: () => {
+        removeItem("angel_herb");
+        state.flags.helpedJun = true;
+        giveItem("herb_tea");
+        addCoins(50);
+        addLog("坂内循に『天使の薬草』を届け、お礼に特製ハーブティーをもらった！", "dialogue");
+        openModal("jun", "坂内循", "研究室 (#20)",
+          `<p>「すごい、本当に『天使の薬草』を見つけてきたんだね！ありがとう！」</p>
+           <p>「お礼にぼくの『特製ハーブティー』と謝礼を受け取ってくれ。旅の疲れが癒えるはずだよ。」</p>`,
+          [{ text: "お役に立ててよかった！", action: () => { closeModal(); saveGame(); renderAll(); } }]
+        );
+      }
+    });
+  }
+
+  choices.push({ text: "探してみるよ", action: () => { closeModal(); renderAll(); } });
+  openModal("jun", "坂内循", "研究室 (#20) ・ 薬草研究者", body, choices);
+}
+
+// --- 6. 少年トマス (pos 52) ---
+function talkThomas() {
+  state.flags.metThomas = true;
+  const f = state.flags;
+
+  if (f.helpedThomas) {
+    openModal("thomas", "トマス", "渓谷 (#52) ・ 少年画家",
+      `<p>「ぼくの描いた『渓谷の風』、村のギャラリー(#12)に飾ってもらえたらうれしいな！」</p>
+       <p>「そういえば海の村の漁師さんが、海の向こうの孤島(#143)に宝が眠っているって噂してたよ。」</p>`,
+      [{ text: "ギャラリーにも島にも行ってみるよ", action: closeModal }]
+    );
+    return;
+  }
+
+  let body = `<p>「ぼくはトマス。谷の景色を描いているんだ。」</p>
+              <p class="text-amber-200/90">「でも、渓谷の深い青色を出すための『青い絵の具』が切れてしまってね……峠を越えた先の海の村の雑貨屋(#113)に売っているって聞いたんだけど。」</p>`;
+  const choices = [];
+
+  if (hasItem("blue_paint")) {
+    choices.push({
+      text: "🎨 『青い絵の具』を渡す",
+      gold: true,
+      action: () => {
+        removeItem("blue_paint");
+        state.flags.helpedThomas = true;
+        giveItem("valley_sketch");
+        addCoins(30);
+        addLog("トマスに『青い絵の具』を渡し、完成した『渓谷のスケッチ』を受け取った！", "dialogue");
+        openModal("thomas", "トマス", "渓谷 (#52)",
+          `<p>「わあ、なんて鮮やかな青だ！……よし、これで描き上げられるぞ！」</p>
+           <p>トマスは夢中で筆を走らせ、見事な風景画『渓谷の風』を仕上げた。「きみに預けるよ。よかったら村のギャラリー(#12)に飾ってくれる？」</p>`,
+          [{ text: "きっとギャラリーに飾るよ！", action: () => { closeModal(); saveGame(); renderAll(); } }]
+        );
+      }
+    });
+  }
+
+  choices.push({ text: "海の村で探してみるよ", action: () => { closeModal(); renderAll(); } });
+  openModal("thomas", "トマス", "渓谷 (#52) ・ 少年画家", body, choices);
+}
+
+// --- 7. 牛の仮面の男 (pos 99) ---
+function talkBull() {
+  state.flags.metBull = true;
+  const f = state.flags;
+
+  if (f.passedBullTrial) {
+    openModal("bull", "牛の仮面の男", "洞窟・中央の部屋 (#99)",
+      `<p>「よくここへやってきた。洞窟の旅は自己を発見する旅。<br/>それがおまえの得た『宝』だ。」</p>
+       <p>「『自己発見の証』を持つおまえなら、この森のどんな謎も解き明かせるだろう。」</p>`,
+      [{ text: "静かに頭を下げる", action: closeModal }]
+    );
+    return;
+  }
+
+  openModal("bull", "牛の仮面の男", "洞窟・中央の部屋 (#99)",
+    `<p>「よくここへやってきた。洞窟の旅は自己を発見する旅。<br/>それがおまえの得た『宝』だ。」</p>
+     <p class="text-amber-200/90">「だが、真の証を得るには問に答えねばならぬ。――この洞窟の暗闇の中で、おまえが見出したものは何か？」</p>`,
+    [
+      {
+        text: "「恐れず己を見つめる心だ」",
+        gold: true,
+        action: () => {
+          state.flags.passedBullTrial = true;
+          giveItem("bull_emblem");
+          addCoins(60);
+          addLog("牛の仮面の男の試練を乗り越え、『自己発見の証』を授かった！", "dialogue");
+          openModal("bull", "牛の仮面の男", "洞窟・中央の部屋 (#99)",
+            `<p>「見事だ。ろうそくの揺らめきの中に、おまえ自身の光が宿っている。」</p>
+             <p>男は静かに『自己発見の証』を差し出した。「さあ、森へ還り、おまえの物語を紡ぐがよい。」</p>`,
+            [{ text: "ありがとうございます", action: () => { closeModal(); saveGame(); renderAll(); } }]
+          );
+        }
+      },
+      {
+        text: "「まだ考え中だ（壁画や隠れ家を見てから来ます）」",
+        action: closeModal
+      }
+    ]
+  );
+}
+
+// --- 8. 女神パールデュー (pos 37, after concert) ---
+function talkGoddess() {
+  const f = state.flags;
+  if (!f.goddessAwakened) {
+    state.flags.goddessAwakened = true;
+    giveItem("goddess_blessing");
+    sfxConcert();
+  }
+  const hasAllSecrets = f.passedBullTrial && f.foundIslandTreasure && f.helpedJun && f.exhibitedSketch;
+  openModal("goddess", "女神パールデュー", "神殿 (#37) ・ 女の森の守護女神",
+    `<p>「美しい三重奏の音色に導かれ、深い眠りから目覚めました……」</p>
+     <p>「旅人よ、ゆえな、美幸、セーラの心を繋いでくれてありがとう。あなたの優しさが、この『女の森（Der Frauenwald）』に新しい朝をもたらしたのです。」</p>
+     ${hasAllSecrets
+       ? `<p class="text-amber-300 font-bold">「さらにあなたは洞窟の試練、孤島の宝、村人たちの願いまですべて叶えてくれましたね。真の『森の語り部』として、永遠の祝福を授けます！」</p>`
+       : `<p class="text-emerald-200/90">「この世界にはまだ、洞窟の試練や孤島の宝、王宮の秘密が眠っています。どうぞ心ゆくまで旅を続けてください。」</p>`
+     }`,
+    [{ text: "光に包まれて微笑む", gold: true, action: () => { closeModal(); saveGame(); renderAll(); } }]
+  );
+}
+
+// ============================================================================
+// 10. SPECIAL FACILITIES & EVENTS
+// ============================================================================
+function openCafeModal() {
+  const choices = [
+    {
+      text: `🍪 鹿ビスケットを買う (10 G) ${hasItem("deer_biscuit") ? "[所持中]" : ""}`,
+      action: () => {
+        if (state.coins < 10) { addLog("所持金が足りない。", "system"); closeModal(); return; }
+        state.coins -= 10;
+        giveItem("deer_biscuit");
+        closeModal();
+      }
+    },
+    {
+      text: `🧺 峠のバスケットランチを買う (20 G) ${hasItem("basket_lunch") ? "[所持中]" : ""}`,
+      action: () => {
+        if (state.coins < 20) { addLog("所持金が足りない。", "system"); closeModal(); return; }
+        state.coins -= 20;
+        giveItem("basket_lunch");
+        closeModal();
+      }
+    },
+    {
+      text: "☕ コーヒーを飲んで一息つく (5 G)",
+      action: () => {
+        if (state.coins >= 5) state.coins -= 5;
+        addLog("香り高いコーヒーを飲んだ。店主が「海の村の雑貨屋には絵の具やロープも売っているよ」と教えてくれた。", "dialogue");
+        closeModal();
+        renderAll();
+      }
+    },
+    { text: "お店を出る", action: closeModal }
+  ];
+  openModal("shop", "森の喫茶店", "喫茶店 (#48)",
+    `<p>ニスを塗った温かみのある木の内装に、挽きたてのコーヒーの香りが漂っている。</p>
+     <p class="text-amber-300 text-xs">現在の所持金: ${state.coins} G</p>`,
+    choices
+  );
+}
+
+function openStoreModal() {
+  const choices = [
+    {
+      text: `🎨 青い絵の具を買う (15 G) ${hasItem("blue_paint") ? "[所持中]" : ""}`,
+      action: () => {
+        if (state.coins < 15) { addLog("所持金が足りない。", "system"); closeModal(); return; }
+        state.coins -= 15;
+        giveItem("blue_paint");
+        closeModal();
+      }
+    },
+    {
+      text: `🪢 丈夫なロープを買う (20 G) ${hasItem("rope") ? "[所持中]" : ""}`,
+      action: () => {
+        if (state.coins < 20) { addLog("所持金が足りない。", "system"); closeModal(); return; }
+        state.coins -= 20;
+        giveItem("rope");
+        closeModal();
+      }
+    },
+    {
+      text: `🏮 携帯ランタンを買う (25 G) ${hasItem("lantern") ? "[所持中]" : ""}`,
+      action: () => {
+        if (state.coins < 25) { addLog("所持金が足りない。", "system"); closeModal(); return; }
+        state.coins -= 25;
+        giveItem("lantern");
+        closeModal();
+      }
+    },
+    { text: "お店を出る", action: closeModal }
+  ];
+  openModal("store", "海の村の雑貨屋", "雑貨屋 (#113)",
+    `<p>「いらっしゃい！生活品から旅の道具まで、なんでも揃ってるよ。」</p>
+     <p class="text-amber-300 text-xs">現在の所持金: ${state.coins} G</p>`,
+    choices
+  );
+}
+
+function openProphecyModal() {
+  const hint = getQuestHint();
+  openModal("prophecy", "預言の社", "預言の社 (#58)",
+    `<p>草のベッドに横たわると、森のざわめきが遠い夢の声へと変わっていく……</p>
+     <p class="p-3 rounded-xl bg-emerald-950/80 border border-amber-400/40 text-amber-200 font-serif-jp">『夢の預言』<br/>${hint}</p>`,
+    [{ text: "目を覚ます", action: closeModal }]
+  );
+}
+
+function openZineModal() {
+  const f = state.flags;
+  const articles = [
+    "・【村の話題】音楽ホールでゆえなさんたちが三重奏を企画中！" + (f.concertDone ? " → 大盛況のうちに終演！" : ""),
+    "・【林間学校】藤沢美幸先生の自然観察クラスが好評。" + (f.helpedMiyuki ? " 鹿の観察メモが話題に！" : ""),
+    "・【ギャラリー】" + (f.exhibitedSketch ? "少年トマスの『渓谷の風』が展示され、村人たちの感動を呼んでいます！" : "新しい芸術作品の持ち込みを募集中。"),
+    "・【療養所だより】" + (f.helpedJun ? "坂内先生の『天使の薬草』研究が実を結びました！" : "坂内先生が希少な薬草を探しています。"),
+    "・【海の噂】孤島の洞窟に古代の宝があるとか……？" + (f.foundIslandTreasure ? " → 旅人によってついに発見！" : "")
+  ];
+  openModal("zine", "フラウエンヴァルト通信", "編集室 (#10) ・ 最新号",
+    `<p class="text-xs text-emerald-300">編集室の女性たちが忙しい合間に最新号を見せてくれた。</p>
+     <div class="space-y-1.5 text-xs bg-emerald-950/70 p-3 rounded-xl border border-emerald-700/50">${articles.map(a => `<p>${a}</p>`).join("")}</div>`,
+    [{ text: "読み終える", action: closeModal }]
+  );
+}
+
+function feedDeerEvent() {
+  removeItem("deer_biscuit");
+  state.flags.fedDeer = true;
+  giveItem("deer_memo");
+  addLog("神聖な鹿にビスケットをあげると、穏やかな瞳で寄り添ってきた。その姿を詳しくメモに書き留めた！", "discovery");
+  saveGame();
+  renderAll();
+}
+
+function drawSpringWater() {
+  giveItem("spring_water");
+  addLog("透き通った泉の水を小瓶に汲んだ。", "discovery");
+  saveGame();
+  renderAll();
+}
+
+function exhibitSketchEvent() {
+  removeItem("valley_sketch");
+  state.flags.exhibitedSketch = true;
+  addCoins(50);
+  addLog("トマスの『渓谷の風』をギャラリーに展示した！訪れた村人たちから感嘆の声が上がった。", "discovery");
+  saveGame();
+  renderAll();
+}
+
+function useWellRope() {
+  if (hasItem("rope")) {
+    fastTravel(197, "丈夫なロープを井戸に結びつけ、慎重に貯水池の地下通路(#197)へと降り立った！");
+  } else {
+    sfxBump();
+    addLog("井戸は深い。海の村の雑貨屋(#113)などで『丈夫なロープ』を手に入れれば降りられそうだ。", "system");
+  }
+}
+
+function playConcertFinale() {
+  state.flags.concertDone = true;
+  sfxConcert();
+  addLog("🎵 音楽ホールで、ゆえな（フルート）・セーラ（ハープ）・藤沢美幸（チェロ）による『森のセレナーデ』三重奏が響き渡った！", "discovery");
+  openModal("yuena", "月夜の三重奏 — 森のセレナーデ", "音楽ホール (#4)",
+    `<p class="font-serif-jp text-amber-200">ゆえなの澄んだフルート、セーラの星屑のようなハープ、美幸先生の温かなチェロがひとつに溶け合う。</p>
+     <p>美しい旋律はホールの窓から女の森じゅうへと広がり、木々の葉が淡いエメラルド色に輝き始めた……。</p>
+     <p class="text-emerald-300 font-bold">遠く乙女の丘の奥、神殿(#37)から温かな光が立ち昇るのが見える！女神パールデューさまが目覚められたようだ！</p>`,
+    [{
+      text: "拍手を送る（神殿#37へ向かおう！）",
+      gold: true,
+      action: () => { closeModal(); saveGame(); renderAll(); }
+    }]
+  );
+}
+
+// ============================================================================
+// 11. CONTROLS, SOUND TOGGLE, RESET & INIT
+// ============================================================================
+function toggleSound() {
+  state.sound = !state.sound;
+  if (state.sound) sfxTalk();
+  saveGame(false);
+  renderAll();
+}
+
+function openResetModal() {
+  const m = document.getElementById("reset-modal");
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+}
+
+function closeResetModal() {
+  const m = document.getElementById("reset-modal");
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
+function confirmReset() {
+  localStorage.removeItem(SAVE_KEY);
+  state = createDefaultState();
+  closeResetModal();
+  addLog("女の森（Der Frauenwald）の入り口に立った。さわやかな風が木々を揺らしている。", "move");
+  addLog("まずは北の村へ進み、音楽ホール(#4)の「ゆえな」に話しかけてみよう。", "system");
+  renderAll();
+}
+
+// Keyboard navigation
+document.addEventListener("keydown", (e) => {
+  const modalOpen = !document.getElementById("modal-overlay").classList.contains("hidden");
+  const resetOpen = !document.getElementById("reset-modal").classList.contains("hidden");
+  if (modalOpen || resetOpen) {
+    if (e.key === "Escape") { closeModal(); closeResetModal(); }
+    return;
+  }
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { e.preventDefault(); move("n"); }
+  else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { e.preventDefault(); move("s"); }
+  else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { e.preventDefault(); move("w"); }
+  else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { e.preventDefault(); move("e"); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleTalk(); }
+  else if (e.key === "l" || e.key === "L") { e.preventDefault(); handleLook(); }
+});
+
+// Boot
+window.onload = function () {
+  const loaded = loadGame();
+  if (!loaded || state.logs.length === 0) {
+    addLog("<strong>『Der Frauenwald — 女の森の冒険』へようこそ。</strong><br/>あなたは村の入り口に立っている。北には村の広場、西には森の小径、東には街道の駅が広がっている。", "move");
+    addLog("ヒント：まずは音楽ホール(#4)の「ゆえな」に話しかけてみよう。", "system");
+  }
+  renderLogs();
+  renderAll();
+};
+</script>
+</body>
+</html>
