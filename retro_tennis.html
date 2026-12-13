@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAMICOM TENNIS - 8-Bit Retro Tennis</title>
+  <style>
+    /* 8bitレトロゲーム風の全体スタイル */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #11141a;
+      color: #f8f8f8;
+      font-family: "Courier New", Consolas, Monaco, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ゲーム筐体フレーム */
+    .arcade-wrapper {
+      width: 100%;
+      max-width: 720px;
+      background: #1c222d;
+      border: 4px solid #3c4657;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #0a0c10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 上部ヘッダー＆コントロールバー */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #0c0f14;
+      border: 2px solid #4d596e;
+      border-radius: 8px;
+    }
+
+    .game-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffdd44;
+      text-shadow: 2px 2px 0 #b82500;
+      margin: 0;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .retro-btn {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: bold;
+      padding: 6px 12px;
+      color: #ffffff;
+      background: linear-gradient(180deg, #3c78d8 0%, #244b8f 100%);
+      border: 2px solid #8eb8ff;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #13284f;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #13284f;
+    }
+
+    .retro-btn.sound-off {
+      background: linear-gradient(180deg, #5a6270 0%, #383e47 100%);
+      border-color: #9aa3b2;
+      box-shadow: 0 3px 0 #1f2329;
+    }
+
+    .retro-btn.reset-btn {
+      background: linear-gradient(180deg, #d84a3c 0%, #8f2424 100%);
+      border-color: #ff9e8e;
+      box-shadow: 0 3px 0 #4f1313;
+    }
+
+    /* Canvasコンテナ（4:3レトロ比率を維持） */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border: 3px solid #000;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* 操作説明バー */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 10px;
+      background: #0c0f14;
+      border: 2px solid #353f50;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: #d0d8e8;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: #283142;
+      border: 1px solid #6b7c99;
+      border-bottom: 3px solid #161b24;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-right: 4px;
+      color: #ffdd44;
+      font-weight: bold;
+    }
+
+    /* タッチ操作用コントローラー（モバイル・タブレット向け） */
+    .touch-controls {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #141922;
+      border: 2px solid #353f50;
+      border-radius: 8px;
+      gap: 16px;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 640px) {
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 4px;
+    }
+
+    .dpad-btn {
+      background: #2c3545;
+      border: 2px solid #63738f;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #12161f;
+    }
+
+    .dpad-btn:active, .dpad-btn.active {
+      background: #475875;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #12161f;
+    }
+
+    .swing-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff5a4f, #b81d13);
+      border: 3px solid #ff9e96;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 5px 0 #660d07;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .swing-btn:active, .swing-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #660d07;
+    }
+  </style>
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <!-- 上部バー -->
+    <div class="top-bar">
+      <h1 class="game-title">★ FAMICOM TENNIS ★</h1>
+      <div class="btn-group">
+        <button id="soundToggleBtn" class="retro-btn" type="button">SOUND: ON</button>
+        <button id="resetBtn" class="retro-btn reset-btn" type="button">RESET (R)</button>
+      </div>
+    </div>
+
+    <!-- ゲーム画面 -->
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="gameCanvas" width="640" height="480"></canvas>
+    </div>
+
+    <!-- 操作説明 -->
+    <div class="controls-bar">
+      <span><span class="key-badge">↑↓←→</span>移動</span>
+      <span><span class="key-badge">SPACE</span>サーブ（トス→打つ）／ショット</span>
+      <span><span class="key-badge">R</span>リセット</span>
+    </div>
+
+    <!-- タッチデバイス向けコントローラー -->
+    <div class="touch-controls">
+      <div class="dpad">
+        <div></div>
+        <button class="dpad-btn" data-key="ArrowUp" type="button">▲</button>
+        <div></div>
+        <button class="dpad-btn" data-key="ArrowLeft" type="button">◀</button>
+        <div></div>
+        <button class="dpad-btn" data-key="ArrowRight" type="button">▶</button>
+        <div></div>
+        <button class="dpad-btn" data-key="ArrowDown" type="button">▼</button>
+        <div></div>
+      </div>
+      <button id="touchSwingBtn" class="swing-btn" type="button">SWING<br>/SERVE</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * FAMICOM TENNIS (8-Bit Retro Browser Tennis)
+     * 外部ライブラリなしのVanilla JS + HTML5 Canvas + Web Audio API
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. Canvas & 基本設定
+      // ==========================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 640; // 内部論理解像度（4:3）
+      const H = 480;
+
+      // コート物理サイズ（仮想メートル単位）
+      // x: -5.0(左) 〜 +5.0(右)  ※シングルスラインは -4.1 〜 +4.1
+      // y: -12.0(奥ベースライン) 〜 +12.0(手前ベースライン)、0がネット
+      // z: 0(地面) 〜 上方向
+      const COURT = {
+        halfW: 4.1,          // シングルスコート半幅
+        doublesHalfW: 5.0,   // ダブルス外枠（見た目の装飾用）
+        halfL: 12.0,         // ベースラインまでの距離
+        serviceL: 6.4,       // サービスラインまでの距離
+        netH: 1.05,          // ネットの高さ
+        gravity: 19.5        // 重力加速度
+      };
+
+      // 試合設定
+      const GAMES_TO_WIN = 3; // 3ゲーム先取で勝利
+
+      // ==========================================
+      // 2. Web Audio API (8bitファミコン風サウンド)
+      // ==========================================
+      class RetroAudio {
+        constructor() {
+          this.enabled = true;
+          this.ctx = null;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        playTone(freq, duration, type = 'square', volume = 0.12, slideTo = null, delay = 0) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (e) {
+            // Audioエラーは無視
+          }
+        }
+
+        // 打球音（パコン！）
+        hit(isNice = false) {
+          if (isNice) {
+            this.playTone(520, 0.08, 'square', 0.14, 180);
+            this.playTone(780, 0.06, 'triangle', 0.12, 320, 0.02);
+          } else {
+            this.playTone(360, 0.07, 'square', 0.12, 140);
+          }
+        }
+
+        // スイング空振り音（シュッ）
+        swing() {
+          this.playTone(280, 0.06, 'triangle', 0.08, 120);
+        }
+
+        // トス音（ポィッ）
+        toss() {
+          this.playTone(260, 0.09, 'triangle', 0.1, 480);
+        }
+
+        // バウンド音（ポン）
+        bounce() {
+          this.playTone(170, 0.055, 'triangle', 0.11, 85);
+        }
+
+        // ネット接触音（ボフッ）
+        net() {
+          this.playTone(110, 0.14, 'sawtooth', 0.12, 55);
+        }
+
+        // 審判コール風ビープ（OUT / FAULT）
+        callFault() {
+          this.playTone(330, 0.1, 'square', 0.11);
+          this.playTone(240, 0.18, 'square', 0.11, null, 0.11);
+        }
+
+        // ポイント獲得ジングル
+        point(isPlayerWin) {
+          if (isPlayerWin) {
+            this.playTone(523.25, 0.09, 'square', 0.11, null, 0.00);
+            this.playTone(659.25, 0.09, 'square', 0.11, null, 0.10);
+            this.playTone(783.99, 0.16, 'square', 0.12, null, 0.20);
+          } else {
+            this.playTone(392.00, 0.10, 'square', 0.10, null, 0.00);
+            this.playTone(329.63, 0.10, 'square', 0.10, null, 0.11);
+            this.playTone(261.63, 0.18, 'square', 0.11, null, 0.22);
+          }
+        }
+
+        // ゲーム獲得・勝利ファンファーレ
+        gameWin(isPlayerWin) {
+          const notes = isPlayerWin
+            ? [523.25, 659.25, 783.99, 1046.5]
+            : [392.0, 349.23, 329.63, 261.63];
+          notes.forEach((n, i) => {
+            this.playTone(n, i === 3 ? 0.35 : 0.1, 'square', 0.12, null, i * 0.11);
+          });
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // ==========================================
+      // 3. 疑似3D透視投影（カメラ計算）
+      // ==========================================
+      // カメラはコート手前・上空に配置
+      const CAM = {
+        y: 23.5,     // 手前方向の位置
+        z: 13.5,     // 高さ
+        fov: 540,    // 焦点距離
+        centerX: W / 2,
+        horizonY: 112 // 画面上の消失点付近のY基準
+      };
+
+      /**
+       * コート空間座標 (x, y, z) を画面座標 { sx, sy, scale } に変換
+       */
+      function project(x, y, z = 0) {
+        const dy = CAM.y - y; // カメラからの奥行き距離
+        const safeDy = Math.max(2.0, dy);
+        const scale = CAM.fov / safeDy;
+        const sx = CAM.centerX + x * scale;
+        // カメラ高さCAM.zから見下ろす計算
+        const sy = CAM.horizonY + (CAM.z - z) * scale * 0.62;
+        return { sx, sy, scale };
+      }
+
+      // ==========================================
+      // 4. ゲーム状態管理
+      // ==========================================
+      const keys = {
+        ArrowUp: false,
+        ArrowDown: false,
+        ArrowLeft: false,
+        ArrowRight: false,
+        Space: false
+      };
+
+      const state = {
+        // 'TITLE', 'SERVE_READY', 'SERVE_TOSS', 'RALLY', 'POINT_OVER', 'MATCH_OVER'
+        phase: 'TITLE',
+        server: 'player',     // 'player' | 'cpu'
+        serveSide: 1,         // 1: 右側(デュースコート), -1: 左側(アドコート)
+        faultCount: 0,        // 0 or 1 (2でダブルフォルト)
+        isServeBall: false,   // サーブ直後の1バウンド目チェック用
+        lastHitter: null,     // 'player' | 'cpu'
+        bouncesInCourt: 0,    // 現在のコート側でのバウンド回数
+        message: 'PRESS SPACE TO START',
+        subMessage: '3 GAMES MATCH',
+        messageTimer: 0,
+        phaseTimer: 0,
+        cpuServeTimer: 0,
+
+        // スコア
+        score: {
+          playerPts: 0,
+          cpuPts: 0,
+          playerGames: 0,
+          cpuGames: 0
+        },
+
+        // プレイヤー（手前側）
+        player: {
+          x: 1.8,
+          y: 12.2,
+          vx: 0,
+          vy: 0,
+          speed: 8.8,
+          swingTimer: 0,      // >0 でスイング中
+          swingCooldown: 0,
+          swingSide: 1,       // 1: フォアハンド(右), -1: バックハンド(左)
+          animPhase: 0
+        },
+
+        // CPU（奥側）
+        cpu: {
+          x: -1.8,
+          y: -12.0,
+          vx: 0,
+          vy: 0,
+          speed: 7.4,
+          swingTimer: 0,
+          swingCooldown: 0,
+          swingSide: 1,
+          animPhase: 0,
+          targetX: 0,
+          targetY: -10.5
+        },
+
+        // ボール
+        ball: {
+          x: 1.8,
+          y: 12.0,
+          z: 1.1,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          active: false,
+          spin: 0
+        },
+
+        // 審判の首振り角度 (-1: 左/奥 〜 1: 右/手前)
+        umpireLookX: 0,
+        umpireLookY: 0
+      };
+
+      // ==========================================
+      // 5. スコア＆ルールロジック
+      // ==========================================
+      function formatPoint(pPts, cPts) {
+        const labels = ['0', '15', '30', '40'];
+        if (pPts >= 3 && cPts >= 3) {
+          if (pPts === cPts) return ['40', '40'];
+          if (pPts > cPts) return ['AD', '40'];
+          return ['40', 'AD'];
+        }
+        return [labels[Math.min(3, pPts)], labels[Math.min(3, cPts)]];
+      }
+
+      function resetMatch() {
+        state.score.playerPts = 0;
+        state.score.cpuPts = 0;
+        state.score.playerGames = 0;
+        state.score.cpuGames = 0;
+        state.server = 'player';
+        state.serveSide = 1;
+        state.faultCount = 0;
+        setupServe();
+      }
+
+      function setupServe() {
+        state.phase = 'SERVE_READY';
+        state.faultCount = state.faultCount || 0;
+        state.bouncesInCourt = 0;
+        state.isServeBall = false;
+        state.lastHitter = null;
+        state.ball.active = false;
+        state.ball.vx = 0;
+        state.ball.vy = 0;
+        state.ball.vz = 0;
+
+        // サーブ位置を左右コートに配置
+        const s = state.serveSide; // 1: 右, -1: 左
+        if (state.server === 'player') {
+          state.player.x = 1.9 * s;
+          state.player.y = COURT.halfL + 0.4;
+          state.cpu.x = -2.2 * s;
+          state.cpu.y = -COURT.halfL + 0.3;
+          state.ball.x = state.player.x + 0.35;
+          state.ball.y = state.player.y - 0.2;
+          state.ball.z = 1.1;
+          showMessage(state.faultCount === 1 ? 'SECOND SERVE' : 'YOUR SERVE', 'PRESS SPACE TO TOSS', 2.0);
+        } else {
+          state.cpu.x = -1.9 * s;
+          state.cpu.y = -COURT.halfL - 0.3;
+          state.player.x = 2.2 * s;
+          state.player.y = COURT.halfL - 0.3;
+          state.ball.x = state.cpu.x - 0.35;
+          state.ball.y = state.cpu.y + 0.2;
+          state.ball.z = 1.1;
+          state.cpuServeTimer = 1.0;
+          showMessage(state.faultCount === 1 ? 'CPU 2ND SERVE' : 'CPU SERVE', 'GET READY!', 1.5);
+        }
+      }
+
+      function showMessage(main, sub = '', duration = 1.6) {
+        state.message = main;
+        state.subMessage = sub;
+        state.messageTimer = duration;
+      }
+
+      /**
+       * ポイント決着処理
+       * @param {'player'|'cpu'} winner
+       * @param {string} reasonMessage
+       */
+      function awardPoint(winner, reasonMessage) {
+        if (state.phase === 'POINT_OVER' || state.phase === 'MATCH_OVER') return;
+
+        state.phase = 'POINT_OVER';
+        state.phaseTimer = 1.8;
+        state.faultCount = 0;
+        state.ball.active = false;
+
+        if (winner === 'player') {
+          state.score.playerPts++;
+        } else {
+          state.score.cpuPts++;
+        }
+
+        const p = state.score.playerPts;
+        const c = state.score.cpuPts;
+
+        // ゲーム獲得判定
+        let gameWinner = null;
+        if (p >= 4 && p - c >= 2) gameWinner = 'player';
+        if (c >= 4 && c - p >= 2) gameWinner = 'cpu';
+
+        if (gameWinner) {
+          if (gameWinner === 'player') state.score.playerGames++;
+          else state.score.cpuGames++;
+
+          state.score.playerPts = 0;
+          state.score.cpuPts = 0;
+          state.server = state.server === 'player' ? 'cpu' : 'player';
+          state.serveSide = 1;
+
+          // マッチ勝利判定
+          if (state.score.playerGames >= GAMES_TO_WIN) {
+            state.phase = 'MATCH_OVER';
+            showMessage('YOU WIN!!', 'PRESS SPACE OR R TO PLAY AGAIN', 999);
+            audio.gameWin(true);
+            return;
+          } else if (state.score.cpuGames >= GAMES_TO_WIN) {
+            state.phase = 'MATCH_OVER';
+            showMessage('CPU WIN!', 'PRESS SPACE OR R TO RETRY', 999);
+            audio.gameWin(false);
+            return;
+          }
+
+          showMessage(
+            gameWinner === 'player' ? 'GAME PLAYER!' : 'GAME CPU!',
+            reasonMessage,
+            1.8
+          );
+          audio.gameWin(gameWinner === 'player');
+        } else {
+          // 次のポイントはサーブサイドを交代
+          state.serveSide = (p + c) % 2 === 0 ? 1 : -1;
+
+          let sub = '';
+          if (p >= 3 && c >= 3) {
+            if (p === c) sub = 'DEUCE';
+            else if (p > c) sub = 'ADVANTAGE PLAYER';
+            else sub = 'ADVANTAGE CPU';
+          } else {
+            const [ps, cs] = formatPoint(p, c);
+            sub = `${ps} - ${cs}`;
+          }
+          showMessage(reasonMessage, sub, 1.7);
+          audio.point(winner === 'player');
+        }
+      }
+
+      function handleFault(reason = 'FAULT!') {
+        audio.callFault();
+        state.faultCount++;
+        if (state.faultCount >= 2) {
+          const winner = state.server === 'player' ? 'cpu' : 'player';
+          awardPoint(winner, 'DOUBLE FAULT!');
+        } else {
+          state.phase = 'POINT_OVER';
+          state.phaseTimer = 1.3;
+          state.ball.active = false;
+          showMessage(reason, 'SECOND SERVE', 1.3);
+        }
+      }
+
+      // ==========================================
+      // 6. スイング＆ショット処理
+      // ==========================================
+      function handleSpaceAction() {
+        audio.init();
+
+        if (state.phase === 'TITLE' || state.phase === 'MATCH_OVER') {
+          resetMatch();
+          return;
+        }
+
+        // プレイヤーのサーブ：トス上げ
+        if (state.phase === 'SERVE_READY' && state.server === 'player') {
+          state.phase = 'SERVE_TOSS';
+          state.ball.x = state.player.x + 0.35;
+          state.ball.y = state.player.y - 0.25;
+          state.ball.z = 1.25;
+          state.ball.vx = 0;
+          state.ball.vy = 0;
+          state.ball.vz = 6.9; // トス初速
+          state.ball.active = true;
+          audio.toss();
+          return;
+        }
+
+        // プレイヤーのサーブ：トス中のスマッシュ
+        if (state.phase === 'SERVE_TOSS' && state.server === 'player') {
+          if (state.ball.z >= 1.45 && state.ball.z <= 3.1) {
+            executeServe('player');
+          } else {
+            // 早すぎ・低すぎは空振り音
+            state.player.swingTimer = 0.22;
+            audio.swing();
+          }
+          return;
+        }
+
+        // ラリー中のスイング
+        if (state.phase === 'RALLY') {
+          if (state.player.swingCooldown <= 0) {
+            triggerPlayerSwing();
+          }
+        }
+      }
+
+      function executeServe(who) {
+        const b = state.ball;
+        const s = state.serveSide; // 1: 右から左奥へ, -1: 左から右奥へ
+
+        if (who === 'player') {
+          // 頂点付近（z = 2.1〜2.6）で打つとナイスサーブ！
+          const isNice = b.z >= 2.05 && b.z <= 2.65;
+          state.player.swingTimer = 0.28;
+          state.player.swingSide = 1;
+
+          // ターゲットは対角のサービスボックス内
+          let aimX = -2.1 * s;
+          if (keys.ArrowLeft) aimX -= 1.1;
+          if (keys.ArrowRight) aimX += 1.1;
+          aimX = Math.max(-COURT.halfW + 0.4, Math.min(COURT.halfW - 0.4, aimX));
+
+          const targetY = -COURT.serviceL + (isNice ? 0.9 : 1.8);
+          const flightTime = isNice ? 0.72 : 0.88;
+
+          b.vx = (aimX - b.x) / flightTime;
+          b.vy = (targetY - b.y) / flightTime;
+          // ネットを確実に越えつつサービスボックスに落ちるvzを計算
+          b.vz = (0 - b.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+
+          state.phase = 'RALLY';
+          state.isServeBall = true;
+          state.lastHitter = 'player';
+          state.bouncesInCourt = 0;
+
+          audio.hit(isNice);
+          if (isNice) {
+            showMessage('NICE SERVE!', '', 0.9);
+          }
+        } else {
+          // CPUサーブ
+          state.cpu.swingTimer = 0.28;
+          state.cpu.swingSide = 1;
+
+          const aimX = (1.6 + Math.random() * 1.4) * s;
+          const targetY = COURT.serviceL - 1.2 - Math.random() * 1.0;
+          const flightTime = 0.84 + Math.random() * 0.1;
+
+          b.vx = (aimX - b.x) / flightTime;
+          b.vy = (targetY - b.y) / flightTime;
+          b.vz = (0 - b.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+
+          state.phase = 'RALLY';
+          state.isServeBall = true;
+          state.lastHitter = 'cpu';
+          state.bouncesInCourt = 0;
+          audio.hit(false);
+        }
+      }
+
+      function triggerPlayerSwing() {
+        const p = state.player;
+        const b = state.ball;
+
+        p.swingTimer = 0.25;
+        p.swingCooldown = 0.28;
+
+        // ボールがプレイヤーの右にあればフォア(1)、左にあればバック(-1)
+        p.swingSide = b.x >= p.x ? 1 : -1;
+
+        // 当たり判定（手前側コート付近で、CPUが打ったボールのみ打ち返せる）
+        const dx = b.x - p.x;
+        const dy = b.y - p.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (state.lastHitter !== 'player' && dist <= 2.35 && b.z <= 2.7) {
+          // サーブのノーバウンド打ち返しは不可（テニスルール）
+          if (state.isServeBall && state.bouncesInCourt === 0) {
+            audio.swing();
+            return;
+          }
+
+          // タイミング・左右キーでコース決定
+          let targetX = -p.x * 0.45 + (dx * 0.6);
+          if (keys.ArrowLeft) targetX = -COURT.halfW + 0.65;
+          else if (keys.ArrowRight) targetX = COURT.halfW - 0.65;
+          else targetX = Math.max(-3.5, Math.min(3.5, targetX));
+
+          // 前後キーで深さ調整（↑で深め・強め、↓で短め）
+          let targetY = -COURT.halfL + 2.2;
+          let flightTime = 0.92;
+          let isNice = false;
+
+          if (keys.ArrowUp) {
+            targetY = -COURT.halfL + 0.9;
+            flightTime = 0.80;
+            isNice = true;
+          } else if (keys.ArrowDown) {
+            targetY = -COURT.serviceL + 0.8;
+            flightTime = 0.98;
+          } else if (dist < 1.25 && b.z > 0.7 && b.z < 1.8) {
+            // ジャストミート
+            flightTime = 0.82;
+            isNice = true;
+          }
+
+          b.vx = (targetX - b.x) / flightTime;
+          b.vy = (targetY - b.y) / flightTime;
+          b.vz = (0 - b.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+
+          // ネットに近すぎる低打点は少し高めにする
+          if (b.y < 4.5 && b.vz < 5.5) {
+            b.vz = 5.8;
+          }
+
+          state.lastHitter = 'player';
+          state.isServeBall = false;
+          state.bouncesInCourt = 0;
+          audio.hit(isNice);
+        } else {
+          audio.swing();
+        }
+      }
+
+      // ==========================================
+      // 7. 物理＆AI更新ループ
+      // ==========================================
+      function update(dt) {
+        if (state.messageTimer > 0 && state.phase !== 'TITLE' && state.phase !== 'MATCH_OVER') {
+          state.messageTimer -= dt;
+        }
+
+        // ポイント後の待機時間
+        if (state.phase === 'POINT_OVER') {
+          state.phaseTimer -= dt;
+          if (state.phaseTimer <= 0) {
+            setupServe();
+          }
+          return;
+        }
+
+        if (state.phase === 'TITLE' || state.phase === 'MATCH_OVER') {
+          return;
+        }
+
+        // 1) プレイヤー移動
+        updatePlayer(dt);
+
+        // 2) CPUサーブ＆AI移動
+        updateCPU(dt);
+
+        // 3) ボール物理
+        updateBall(dt);
+
+        // 4) 審判の視線追従
+        const targetLookX = Math.max(-1, Math.min(1, state.ball.x / 5.0));
+        const targetLookY = Math.max(-1, Math.min(1, state.ball.y / 12.0));
+        state.umpireLookX += (targetLookX - state.umpireLookX) * Math.min(1, dt * 10);
+        state.umpireLookY += (targetLookY - state.umpireLookY) * Math.min(1, dt * 10);
+      }
+
+      function updatePlayer(dt) {
+        const p = state.player;
+        if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
+        if (p.swingCooldown > 0) p.swingCooldown = Math.max(0, p.swingCooldown - dt);
+
+        let mx = 0;
+        let my = 0;
+        if (keys.ArrowLeft) mx -= 1;
+        if (keys.ArrowRight) mx += 1;
+        if (keys.ArrowUp) my -= 1;
+        if (keys.ArrowDown) my += 1;
+
+        if (mx !== 0 && my !== 0) {
+          mx *= 0.7071;
+          my *= 0.7071;
+        }
+
+        // サーブ準備中はベースライン付近の左右移動のみ許可
+        if ((state.phase === 'SERVE_READY' || state.phase === 'SERVE_TOSS') && state.server === 'player') {
+          if (state.phase === 'SERVE_READY') {
+            p.x += mx * p.speed * 0.6 * dt;
+            const minX = state.serveSide === 1 ? 0.5 : -COURT.halfW + 0.3;
+            const maxX = state.serveSide === 1 ? COURT.halfW - 0.3 : -0.5;
+            p.x = Math.max(minX, Math.min(maxX, p.x));
+            state.ball.x = p.x + 0.35;
+            state.ball.y = p.y - 0.2;
+          }
+          return;
+        }
+
+        p.x += mx * p.speed * dt;
+        p.y += my * p.speed * dt;
+
+        // 移動範囲制限（ネット手前〜ベースライン後方まで）
+        p.x = Math.max(-COURT.doublesHalfW - 1.2, Math.min(COURT.doublesHalfW + 1.2, p.x));
+        p.y = Math.max(1.2, Math.min(COURT.halfL + 3.2, p.y));
+
+        if (mx !== 0 || my !== 0) {
+          p.animPhase += dt * 14;
+        }
+      }
+
+      function updateCPU(dt) {
+        const c = state.cpu;
+        const b = state.ball;
+
+        if (c.swingTimer > 0) c.swingTimer = Math.max(0, c.swingTimer - dt);
+        if (c.swingCooldown > 0) c.swingCooldown = Math.max(0, c.swingCooldown - dt);
+
+        // CPUサーブシーケンス
+        if (state.phase === 'SERVE_READY' && state.server === 'cpu') {
+          state.cpuServeTimer -= dt;
+          if (state.cpuServeTimer <= 0) {
+            state.phase = 'SERVE_TOSS';
+            b.x = c.x - 0.35;
+            b.y = c.y + 0.25;
+            b.z = 1.25;
+            b.vx = 0;
+            b.vy = 0;
+            b.vz = 6.8;
+            b.active = true;
+            audio.toss();
+          }
+          return;
+        }
+
+        if (state.phase === 'SERVE_TOSS' && state.server === 'cpu') {
+          if (b.vz < 0.2 && b.z >= 2.0) {
+            executeServe('cpu');
+          }
+          return;
+        }
+
+        // ラリー中のCPU移動＆返球
+        if (state.phase === 'RALLY') {
+          let tx = 0;
+          let ty = -COURT.halfL + 1.2;
+
+          if (b.vy < 0 && state.lastHitter === 'player') {
+            // ボールがCPU側へ飛んできている：到達位置を予測
+            const timeToReach = Math.max(0.05, Math.min(1.2, (c.y - b.y) / b.vy));
+            tx = b.x + b.vx * timeToReach;
+            tx = Math.max(-COURT.halfW - 0.8, Math.min(COURT.halfW + 0.8, tx));
+            ty = Math.max(-COURT.halfL - 1.5, Math.min(-3.0, b.y + b.vy * 0.25));
+          } else {
+            // 中央ホームポジションへ戻る
+            tx = 0;
+            ty = -COURT.halfL + 1.0;
+          }
+
+          const dx = tx - c.x;
+          const dy = ty - c.y;
+          const distToTarget = Math.hypot(dx, dy);
+          if (distToTarget > 0.15) {
+            const moveStep = Math.min(distToTarget, c.speed * dt);
+            c.x += (dx / distToTarget) * moveStep;
+            c.y += (dy / distToTarget) * moveStep;
+            c.animPhase += dt * 13;
+          }
+
+          // CPUスイング判定
+          const bDist = Math.hypot(b.x - c.x, b.y - c.y);
+          const canReturnServe = !state.isServeBall || state.bouncesInCourt >= 1;
+          if (
+            state.lastHitter === 'player' &&
+            canReturnServe &&
+            c.swingCooldown <= 0 &&
+            b.y < -0.8 &&
+            bDist < 1.95 &&
+            b.z < 2.4
+          ) {
+            c.swingTimer = 0.25;
+            c.swingCooldown = 0.35;
+            c.swingSide = b.x >= c.x ? 1 : -1;
+
+            // プレイヤーの逆を突いたり、ランダムに打ち返す（適度な強さ）
+            const aimSide = state.player.x > 0 ? -1 : 1;
+            const aimX = (Math.random() < 0.65 ? aimSide : -aimSide) * (1.2 + Math.random() * 2.3);
+            const aimY = COURT.halfL - 1.4 - Math.random() * 2.8;
+            const flightTime = 0.94 + Math.random() * 0.14;
+
+            b.vx = (aimX - b.x) / flightTime;
+            b.vy = (aimY - b.y) / flightTime;
+            b.vz = (0 - b.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+
+            state.lastHitter = 'cpu';
+            state.isServeBall = false;
+            state.bouncesInCourt = 0;
+            audio.hit(false);
+          }
+        }
+      }
+
+      function updateBall(dt) {
+        const b = state.ball;
+        if (!b.active) return;
+
+        const prevY = b.y;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+        b.vz -= COURT.gravity * dt;
+
+        // トス中に地面へ落ちた場合（ファミコンテニス風：やり直し）
+        if (state.phase === 'SERVE_TOSS') {
+          if (b.z <= 0.2) {
+            state.phase = 'SERVE_READY';
+            b.active = false;
+            b.z = 1.1;
+            if (state.server === 'player') {
+              showMessage('TOSS AGAIN', 'PRESS SPACE', 0.9);
+            }
+          }
+          return;
+        }
+
+        // ネット通過判定（yが0をまたいだ瞬間）
+        if ((prevY > 0 && b.y <= 0) || (prevY < 0 && b.y >= 0)) {
+          if (b.z < COURT.netH) {
+            audio.net();
+            if (state.isServeBall) {
+              handleFault('NET FAULT!');
+            } else {
+              const winner = state.lastHitter === 'player' ? 'cpu' : 'player';
+              awardPoint(winner, 'NET!');
+            }
+            return;
+          }
+        }
+
+        // 地面バウンド判定
+        if (b.z <= 0) {
+          b.z = 0;
+          b.vz = Math.abs(b.vz) * 0.74;
+          b.vx *= 0.88;
+          b.vy *= 0.88;
+          audio.bounce();
+
+          // 1バウンド目のイン／アウト判定
+          if (state.bouncesInCourt === 0) {
+            // 自分のコートに落とした場合
+            if (
+              (state.lastHitter === 'player' && b.y > 0) ||
+              (state.lastHitter === 'cpu' && b.y < 0)
+            ) {
+              if (state.isServeBall) {
+                handleFault('FAULT!');
+              } else {
+                const winner = state.lastHitter === 'player' ? 'cpu' : 'player';
+                awardPoint(winner, 'OUT!');
+              }
+              return;
+            }
+
+            // サーブのサービスボックス判定
+            if (state.isServeBall) {
+              const inServiceY = Math.abs(b.y) <= COURT.serviceL + 0.35;
+              const inServiceX = Math.abs(b.x) <= COURT.halfW + 0.25;
+              // 対角ボックスチェック（少し寛容にして遊びやすく）
+              const correctSide =
+                state.server === 'player'
+                  ? (state.serveSide === 1 ? b.x <= 0.3 : b.x >= -0.3)
+                  : (state.serveSide === 1 ? b.x >= -0.3 : b.x <= 0.3);
+
+              if (!inServiceY || !inServiceX || !correctSide) {
+                handleFault('FAULT!');
+                return;
+              }
+              state.bouncesInCourt = 1;
+              return;
+            }
+
+            // 通常ラリーのイン／アウト判定
+            const inX = Math.abs(b.x) <= COURT.halfW + 0.15;
+            const inY = Math.abs(b.y) <= COURT.halfL + 0.15;
+            if (!inX || !inY) {
+              audio.callFault();
+              const winner = state.lastHitter === 'player' ? 'cpu' : 'player';
+              awardPoint(winner, 'OUT!');
+              return;
+            }
+
+            state.bouncesInCourt = 1;
+          } else {
+            // ツーバウンド目：打った側のポイント！
+            const winner = state.lastHitter;
+            awardPoint(winner, winner === 'player' ? 'POINT!' : 'CPU POINT!');
+            return;
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. 8bitレトロ描画処理
+      // ==========================================
+      function draw() {
+        // 背景（レトロな外周グリーン）
+        ctx.fillStyle = '#1b5e3a';
+        ctx.fillRect(0, 0, W, H);
+
+        // 上部観客席・壁エリア
+        drawStadiumHeader();
+
+        // 疑似3Dコート描画
+        drawCourt();
+
+        // 審判台＆審判（ネット左脇）
+        drawUmpire();
+
+        // 奥行き順に描画（CPU → ネット → ボール → プレイヤー）
+        // ※ボールがネットより奥か手前かで描画順を切り替える
+        drawCharacter(state.cpu, false);
+
+        if (state.ball.y < 0) {
+          drawBall();
+          drawNet();
+        } else {
+          drawNet();
+          drawBall();
+        }
+
+        drawCharacter(state.player, true);
+
+        // 上部レトロスコアボード
+        drawScoreboard();
+
+        // 中央メッセージ（OUT! / NET! / TITLE等）
+        drawOverlayMessage();
+      }
+
+      function drawStadiumHeader() {
+        // 観客席の背景帯
+        ctx.fillStyle = '#102838';
+        ctx.fillRect(0, 0, W, 92);
+
+        // 8bit風の観客ドットパターン
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 40; col++) {
+            const x = col * 16 + (row % 2) * 8;
+            const y = 46 + row * 13;
+            const colors = ['#d94e4e', '#e8c14a', '#4ea3d9', '#f0f0f0', '#63c777'];
+            ctx.fillStyle = colors[(col * 7 + row * 3) % colors.length];
+            ctx.fillRect(x, y, 6, 6);
+            ctx.fillStyle = '#222';
+            ctx.fillRect(x, y + 6, 6, 3);
+          }
+        }
+
+        // フェンスライン
+        ctx.fillStyle = '#0d3b24';
+        ctx.fillRect(0, 86, W, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 86, W, 2);
+      }
+
+      function drawPoly(points, fillStyle, strokeStyle = null, lineWidth = 2) {
+        ctx.beginPath();
+        points.forEach((pt, idx) => {
+          const p = project(pt[0], pt[1], pt[2] || 0);
+          if (idx === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.closePath();
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+      }
+
+      function drawLine3D(x1, y1, z1, x2, y2, z2, color = '#ffffff', width = 2) {
+        const p1 = project(x1, y1, z1);
+        const p2 = project(x2, y2, z2);
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      function drawCourt() {
+        const dw = COURT.doublesHalfW;
+        const sw = COURT.halfW;
+        const hl = COURT.halfL;
+        const sl = COURT.serviceL;
+
+        // クラシックな緑色のコート面
+        drawPoly(
+          [[-dw, -hl], [dw, -hl], [dw, hl], [-dw, hl]],
+          '#2e8b47',
+          '#ffffff',
+          3
+        );
+
+        // シングルスサイドライン
+        drawLine3D(-sw, -hl, 0, -sw, hl, 0, '#ffffff', 2.5);
+        drawLine3D(sw, -hl, 0, sw, hl, 0, '#ffffff', 2.5);
+
+        // サービスライン（奥・手前）
+        drawLine3D(-sw, -sl, 0, sw, -sl, 0, '#ffffff', 2);
+        drawLine3D(-sw, sl, 0, sw, sl, 0, '#ffffff', 2);
+
+        // センターサービスライン
+        drawLine3D(0, -sl, 0, 0, sl, 0, '#ffffff', 2);
+
+        // センターマーク（ベースライン中央の短い線）
+        drawLine3D(0, -hl, 0, 0, -hl + 0.6, 0, '#ffffff', 2);
+        drawLine3D(0, hl, 0, 0, hl - 0.6, 0, '#ffffff', 2);
+      }
+
+      function drawNet() {
+        const nw = COURT.doublesHalfW + 0.6;
+        const nh = COURT.netH;
+
+        // ネットの影
+        drawLine3D(-nw, 0.35, 0, nw, 0.35, 0, 'rgba(0,0,0,0.3)', 4);
+
+        // ネット本体（半透明のメッシュ風）
+        drawPoly(
+          [[-nw, 0, 0], [nw, 0, 0], [nw, 0, nh], [-nw, 0, nh]],
+          'rgba(220, 235, 230, 0.28)'
+        );
+
+        // 縦の網目
+        for (let x = -nw; x <= nw; x += 0.65) {
+          drawLine3D(x, 0, 0, x, 0, nh, 'rgba(255,255,255,0.45)', 1);
+        }
+        // 横の網目
+        drawLine3D(-nw, 0, nh * 0.33, nw, 0, nh * 0.33, 'rgba(255,255,255,0.4)', 1);
+        drawLine3D(-nw, 0, nh * 0.66, nw, 0, nh * 0.66, 'rgba(255,255,255,0.4)', 1);
+
+        // ネット上部の白帯
+        drawLine3D(-nw, 0, nh, nw, 0, nh, '#ffffff', 4);
+
+        // 両端のポール
+        drawLine3D(-nw, 0, 0, -nw, 0, nh + 0.15, '#cfd8dc', 4);
+        drawLine3D(nw, 0, 0, nw, 0, nh + 0.15, '#cfd8dc', 4);
+      }
+
+      /**
+       * ネット脇の審判台＆レトロドット絵風審判（ボールを目で追う）
+       */
+      function drawUmpire() {
+        const ux = -COURT.doublesHalfW - 1.5;
+        const uy = 0;
+        const base = project(ux, uy, 0);
+        const top = project(ux, uy, 2.0);
+        const s = base.scale * 0.042;
+
+        // 審判台の脚（金属フレーム）
+        ctx.strokeStyle = '#d0d8e0';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(base.sx - 12 * s, base.sy);
+        ctx.lineTo(top.sx - 7 * s, top.sy);
+        ctx.moveTo(base.sx + 12 * s, base.sy);
+        ctx.lineTo(top.sx + 7 * s, top.sy);
+        ctx.stroke();
+
+        // 座面
+        ctx.fillStyle = '#c94a38';
+        ctx.fillRect(top.sx - 11 * s, top.sy - 3 * s, 22 * s, 6 * s);
+
+        // 審判の体（青いシャツ）
+        ctx.fillStyle = '#2b6cb0';
+        ctx.fillRect(top.sx - 8 * s, top.sy - 18 * s, 16 * s, 15 * s);
+
+        // 審判の頭（ボールの方向へ少し動かす）
+        const lookOffsetX = state.umpireLookX * 3.5 * s;
+        const lookOffsetY = state.umpireLookY * 1.5 * s;
+        const headX = top.sx + lookOffsetX * 0.5;
+        const headY = top.sy - 26 * s;
+
+        // 顔
+        ctx.fillStyle = '#ffcc99';
+        ctx.fillRect(headX - 6 * s, headY - 6 * s, 12 * s, 11 * s);
+
+        // 赤い帽子（レトロ審判風）
+        ctx.fillStyle = '#d93829';
+        ctx.fillRect(headX - 7 * s, headY - 10 * s, 14 * s, 5 * s);
+        // つば
+        ctx.fillRect(headX - 5 * s + lookOffsetX, headY - 6 * s, 10 * s, 2.5 * s);
+
+        // 目（ボールを追従）
+        ctx.fillStyle = '#111';
+        ctx.fillRect(headX - 3 * s + lookOffsetX * 0.7, headY - 2 * s + lookOffsetY, 2 * s, 2.5 * s);
+        ctx.fillRect(headX + 1.5 * s + lookOffsetX * 0.7, headY - 2 * s + lookOffsetY, 2 * s, 2.5 * s);
+      }
+
+      /**
+       * レトロドット絵風プレイヤー／CPU描画
+       */
+      function drawCharacter(ch, isPlayer) {
+        const foot = project(ch.x, ch.y, 0);
+        const s = foot.scale * 0.046; // 遠近法スケール
+
+        // 地面の影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(foot.sx, foot.sy, 11 * s, 4.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bob = Math.sin(ch.animPhase) * 2 * s;
+        const cx = foot.sx;
+        const cy = foot.sy - bob;
+
+        // 脚（走るアニメーション）
+        const legSwing = Math.sin(ch.animPhase) * 4 * s;
+        ctx.fillStyle = '#ffcc99';
+        ctx.fillRect(cx - 6 * s, cy - 12 * s + legSwing * 0.4, 4.5 * s, 11 * s);
+        ctx.fillRect(cx + 1.5 * s, cy - 12 * s - legSwing * 0.4, 4.5 * s, 11 * s);
+
+        // シューズ（白）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - 7 * s, cy - 3 * s + legSwing * 0.4, 6 * s, 3.5 * s);
+        ctx.fillRect(cx + 1 * s, cy - 3 * s - legSwing * 0.4, 6 * s, 3.5 * s);
+
+        // ショーツ
+        ctx.fillStyle = isPlayer ? '#ffffff' : '#222b38';
+        ctx.fillRect(cx - 8 * s, cy - 18 * s, 16 * s, 8 * s);
+
+        // ユニフォーム（プレイヤー：赤×白、CPU：青×黄）
+        ctx.fillStyle = isPlayer ? '#e0352b' : '#2666cf';
+        ctx.fillRect(cx - 9 * s, cy - 32 * s, 18 * s, 15 * s);
+        // ライン装飾
+        ctx.fillStyle = isPlayer ? '#ffffff' : '#ffdd44';
+        ctx.fillRect(cx - 9 * s, cy - 26 * s, 18 * s, 3 * s);
+
+        // 頭
+        ctx.fillStyle = '#ffcc99';
+        ctx.fillRect(cx - 6.5 * s, cy - 43 * s, 13 * s, 11 * s);
+
+        // 髪＆ヘアバンド
+        ctx.fillStyle = isPlayer ? '#3b2416' : '#1a1a1a';
+        ctx.fillRect(cx - 7 * s, cy - 46 * s, 14 * s, 5 * s);
+        ctx.fillStyle = isPlayer ? '#ffdd44' : '#ff4d4d';
+        ctx.fillRect(cx - 7 * s, cy - 42 * s, 14 * s, 2.5 * s);
+
+        // CPUは正面を向いているので目を描画
+        if (!isPlayer) {
+          ctx.fillStyle = '#111';
+          ctx.fillRect(cx - 3.5 * s, cy - 38 * s, 2 * s, 2.5 * s);
+          ctx.fillRect(cx + 1.5 * s, cy - 38 * s, 2 * s, 2.5 * s);
+        }
+
+        // ラケット描画（フォアハンド／バックハンド＆スイングアニメーション）
+        const side = ch.swingSide; // 1: 右, -1: 左
+        const isSwinging = ch.swingTimer > 0;
+        const swingProgress = isSwinging ? (0.25 - ch.swingTimer) / 0.25 : 0;
+
+        let armX = cx + side * 11 * s;
+        let armY = cy - 25 * s;
+        let racketAngle = side * 0.45;
+
+        if (isSwinging) {
+          // 振り抜きモーション
+          racketAngle = side * (1.3 - swingProgress * 2.5);
+          armX = cx + side * (12 - swingProgress * 10) * s;
+          armY = cy - (26 + Math.sin(swingProgress * Math.PI) * 8) * s;
+        }
+
+        ctx.save();
+        ctx.translate(armX, armY);
+        ctx.rotate(racketAngle);
+
+        // グリップ＆シャフト
+        ctx.strokeStyle = '#d9b382';
+        ctx.lineWidth = Math.max(2, 2.5 * s);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -14 * s);
+        ctx.stroke();
+
+        // ラケットヘッド
+        ctx.strokeStyle = isPlayer ? '#ffdd44' : '#80e5ff';
+        ctx.lineWidth = Math.max(2, 2.2 * s);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, -21 * s, 6.5 * s, 8.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /**
+       * ボール本体と地面の影を描画
+       */
+      function drawBall() {
+        const b = state.ball;
+        const shadow = project(b.x, b.y, 0);
+        const pos = project(b.x, b.y, Math.max(0, b.z));
+
+        // 地面の影（高いほど少し薄く小さく）
+        const shadowRadius = Math.max(2, shadow.scale * 0.14 * Math.max(0.45, 1 - b.z * 0.12));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(shadow.sx, shadow.sy, shadowRadius * 1.2, shadowRadius * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ボール本体（蛍光イエロー）
+        const r = Math.max(3, pos.scale * 0.16);
+        ctx.fillStyle = '#e8ff38';
+        ctx.beginPath();
+        ctx.arc(pos.sx, pos.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // レトロな縁取り＆ハイライト
+        ctx.strokeStyle = '#334d00';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pos.sx - r * 0.35, pos.sy - r * 0.35, Math.max(1.5, r * 0.35), Math.max(1.5, r * 0.35));
+      }
+
+      /**
+       * 上部ファミコン風スコアボード
+       */
+      function drawScoreboard() {
+        ctx.fillStyle = '#080b10';
+        ctx.fillRect(10, 8, W - 20, 34);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(10, 8, W - 20, 34);
+
+        const [pPt, cPt] = formatPoint(state.score.playerPts, state.score.cpuPts);
+
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.textBaseline = 'middle';
+
+        // PLAYER側
+        ctx.fillStyle = '#ff6b57';
+        ctx.textAlign = 'left';
+        const pServeMark = state.server === 'player' ? '● ' : '  ';
+        ctx.fillText(`${pServeMark}YOU`, 22, 25);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`GAME:${state.score.playerGames}`, 110, 25);
+
+        ctx.fillStyle = '#ffdd44';
+        ctx.font = 'bold 20px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${pPt}  -  ${cPt}`, W / 2, 26);
+
+        // CPU側
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'right';
+        ctx.fillText(`GAME:${state.score.cpuGames}`, W - 110, 25);
+
+        ctx.fillStyle = '#5ca8ff';
+        const cServeMark = state.server === 'cpu' ? ' ●' : '  ';
+        ctx.fillText(`CPU${cServeMark}`, W - 22, 25);
+      }
+
+      /**
+       * 中央レトロメッセージ枠
+       */
+      function drawOverlayMessage() {
+        if (state.messageTimer <= 0 && state.phase !== 'TITLE' && state.phase !== 'MATCH_OVER') {
+          return;
+        }
+        if (!state.message) return;
+
+        const boxW = 380;
+        const boxH = state.subMessage ? 78 : 54;
+        const bx = (W - boxW) / 2;
+        const by = state.phase === 'TITLE' || state.phase === 'MATCH_OVER' ? H / 2 - boxH / 2 : 120;
+
+        ctx.fillStyle = 'rgba(10, 14, 22, 0.88)';
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeStyle = '#ffdd44';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, boxW, boxH);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px "Courier New", monospace';
+        ctx.fillText(state.message, W / 2, by + (state.subMessage ? 28 : 28));
+
+        if (state.subMessage) {
+          ctx.fillStyle = '#ffdd44';
+          ctx.font = 'bold 14px "Courier New", monospace';
+          ctx.fillText(state.subMessage, W / 2, by + 56);
+        }
+      }
+
+      // ==========================================
+      // 9. 入力イベント（キーボード＆タッチ）
+      // ==========================================
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Space') {
+          if (!keys.Space) {
+            keys.Space = true;
+            handleSpaceAction();
+          }
+        } else if (e.key in keys) {
+          keys[e.key] = true;
+        } else if (e.key === 'r' || e.key === 'R') {
+          audio.init();
+          resetMatch();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          keys.Space = false;
+        } else if (e.key in keys) {
+          keys[e.key] = false;
+        }
+      });
+
+      // サウンドON/OFFボタン
+      const soundBtn = document.getElementById('soundToggleBtn');
+      soundBtn.addEventListener('click', () => {
+        audio.enabled = !audio.enabled;
+        soundBtn.textContent = audio.enabled ? 'SOUND: ON' : 'SOUND: OFF';
+        soundBtn.classList.toggle('sound-off', !audio.enabled);
+        if (audio.enabled) audio.init();
+      });
+
+      // リセットボタン
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        audio.init();
+        resetMatch();
+      });
+
+      // タッチ用十字キー
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const keyName = btn.getAttribute('data-key');
+        const press = (e) => {
+          e.preventDefault();
+          keys[keyName] = true;
+          btn.classList.add('active');
+        };
+        const release = (e) => {
+          e.preventDefault();
+          keys[keyName] = false;
+          btn.classList.remove('active');
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+      });
+
+      // タッチ用SWINGボタン
+      const touchSwingBtn = document.getElementById('touchSwingBtn');
+      const onSwingPress = (e) => {
+        e.preventDefault();
+        touchSwingBtn.classList.add('active');
+        handleSpaceAction();
+      };
+      const onSwingRelease = (e) => {
+        e.preventDefault();
+        touchSwingBtn.classList.remove('active');
+      };
+      touchSwingBtn.addEventListener('touchstart', onSwingPress, { passive: false });
+      touchSwingBtn.addEventListener('touchend', onSwingRelease, { passive: false });
+      touchSwingBtn.addEventListener('mousedown', onSwingPress);
+      touchSwingBtn.addEventListener('mouseup', onSwingRelease);
+
+      // ==========================================
+      // 10. メインループ起動
+      // ==========================================
+      let lastTime = 0;
+
+      function gameLoop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0.016);
+        lastTime = timestamp;
+
+        update(dt);
+        draw();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.onload = function () {
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
